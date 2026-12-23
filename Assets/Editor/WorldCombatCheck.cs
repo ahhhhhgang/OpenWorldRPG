@@ -1,0 +1,97 @@
+﻿using System;
+using System.Collections;
+using System.Reflection;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class WorldCombatCheck
+{
+    const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
+    static object Call(WorldGame game,string method,params object[] args)
+    {
+        return typeof(WorldGame).GetMethod(method,Flags).Invoke(game,args);
+    }
+    static object Get(WorldGame game,string field)
+    {
+        return typeof(WorldGame).GetField(field,Flags).GetValue(game);
+    }
+    static void Set(WorldGame game,string field,object value)
+    {
+        typeof(WorldGame).GetField(field,Flags).SetValue(game,value);
+    }
+    static void Require(bool condition,string message)
+    {
+        if(!condition)throw new Exception(message);
+    }
+
+    public static void Run()
+    {
+        WorldVisualSetup.Prepare();
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var game=new GameObject("Combat check").AddComponent<WorldGame>();
+        Call(game,"Start");
+        var save=JsonUtility.FromJson<WorldGame.SaveData>("{\"wood\":2,\"weapon\":0}");
+        Set(game,"data",save);
+        Call(game,"NormalizeCombat");
+        Require(save.autoAttack&&save.combatVersion==1,"Old save should enable auto combat.");
+        save.autoAttack=false;
+        Call(game,"NormalizeCombat");
+        Require(!save.autoAttack,"Saved auto-combat preference was reset.");
+        save.autoAttack=true;
+
+        var player=(Transform)Get(game,"player");
+        player.position=new Vector3(0,1,0);
+        object target=null,guardian=null;
+        foreach(var e in (IEnumerable)Get(game,"enemies"))
+        {
+            Type type=e.GetType();
+            bool boss=(bool)type.GetField("boss").GetValue(e);
+            int region=(int)type.GetField("region").GetValue(e);
+            if(boss&&region==0)guardian=e;
+            if(!boss&&region==0&&target==null)target=e;
+            if(!boss)((GameObject)type.GetField("obj").GetValue(e)).SetActive(false);
+        }
+        Require(target!=null,"Meadow monster was not spawned.");
+        var enemyType=target.GetType();
+        var obj=(GameObject)enemyType.GetField("obj").GetValue(target);
+        obj.SetActive(true);
+        obj.transform.position=new Vector3(0,0,2);
+        enemyType.GetField("home").SetValue(target,obj.transform.position);
+        enemyType.GetField("hp").SetValue(target,100f);
+        enemyType.GetField("max").SetValue(target,100f);
+        foreach(var i in new[]{0,1,2,3})((float[])Get(game,"spawnTimers"))[i]=99;
+        Set(game,"attackTimer",0f);
+        Call(game,"TickCombat",.05f);
+        Require((float)enemyType.GetField("hp").GetValue(target)<100,"Auto attack did not damage a monster in range.");
+        Require(((ICollection)Get(game,"combatEffects")).Count>0,"Attack visual effects missing.");
+        Require(((ICollection)Get(game,"damageTexts")).Count>0,"Damage number missing.");
+
+        save.autoAttack=false;
+        float hp=(float)enemyType.GetField("hp").GetValue(target);
+        Set(game,"attackTimer",0f);
+        Call(game,"TickCombat",.01f);
+        Require((float)enemyType.GetField("hp").GetValue(target)==hp,"Auto attack did not respect disabled toggle.");
+        enemyType.GetField("hp").SetValue(target,1f);
+        Set(game,"attackTimer",0f);
+        Call(game,"Attack",true);
+        Require(!obj.activeSelf&&save.gold>0&&save.xp>0,"Enemy death/reward failed.");
+        int gold=save.gold;
+        Call(game,"DefeatEnemy",target);
+        Require(save.gold==gold,"Enemy reward was granted twice.");
+
+        int before=(int)Call(game,"CountMonsters",0);
+        ((float[])Get(game,"spawnTimers"))[0]=0;
+        Call(game,"TickCombat",.1f);
+        Require((int)Call(game,"CountMonsters",0)>before,"Spawn timer did not create a monster.");
+        for(int i=0;i<30;i++)Call(game,"SpawnRegular",0);
+        Require((int)Call(game,"CountMonsters",0)==18,"Regional spawn cap was not enforced.");
+        for(int weapon=0;weapon<5;weapon++)Call(game,"ShowWeaponEffect",weapon,player.position,new Vector3(0,0,2));
+        Require(((ICollection)Get(game,"combatEffects")).Count>=10,"Weapon effects were not generated for all weapons.");
+
+        if(guardian==null)throw new Exception("Grassland guardian was not present in the test world.");
+        Call(game,"DefeatEnemy",guardian);
+        Require(save.forest,"Guardian defeat did not unlock forest.");
+        Debug.Log("COMBAT CHECK PASSED: auto/manual attacks, toggle, damage effects, rewards, spawn timer/cap and guardian.");
+        WorldCraftingCheck.Run();
+    }
+}

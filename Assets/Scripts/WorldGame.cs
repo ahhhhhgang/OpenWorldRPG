@@ -10,6 +10,8 @@ public partial class WorldGame : MonoBehaviour
         public bool forest, coast; public int unlockedWeapons = 1;
         public int axeLevel=1,pickLevel=1,sickleLevel=1,rodLevel=1;
         public int copperOre,ironOre,potions;
+        public bool autoAttack;
+        public int combatVersion;
         public float x, z;
     }
     class Node
@@ -29,6 +31,10 @@ public partial class WorldGame : MonoBehaviour
         public float hp, max, cooldown;
         public int region;
         public bool boss;
+        public EnemyKind kind;
+        public float pathTimer;
+        public readonly List<Vector3> route=new List<Vector3>();
+        public int routeIndex;
     }
     readonly List<Node> nodes = new List<Node>();
     readonly List<Enemy> enemies = new List<Enemy>();
@@ -70,6 +76,7 @@ public partial class WorldGame : MonoBehaviour
         if (PlayerPrefs.HasKey("world-save-v1"))
             try { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString("world-save-v1")) ?? new SaveData(); } catch { data = new SaveData(); }
         NormalizeTools();
+        NormalizeCombat();
         uiFont=Resources.Load<Font>("NotoSansSC");
         if(uiFont==null) Debug.LogError("Embedded Chinese font was not loaded.");
         colorBlock=new MaterialPropertyBlock();
@@ -134,7 +141,7 @@ public partial class WorldGame : MonoBehaviour
     void SelectDestination(Vector2 screen)
     {
         Vector2 ui = ToUI(screen);
-        if(ui.y < 250 || HudRect.Contains(ui) || InteractRect.Contains(ui) || AttackRect.Contains(ui) || ui.y >= ToolBarRect.y) return;
+        if(ui.y < 300 || HudRect.Contains(ui) || InteractRect.Contains(ui) || AttackRect.Contains(ui) || ui.y >= ToolBarRect.y) return;
         Ray ray=worldCamera.ScreenPointToRay(screen);
         if(!new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float distance)) return;
         Vector3 point=ray.GetPoint(distance);
@@ -276,7 +283,7 @@ public partial class WorldGame : MonoBehaviour
             for(int i=0;i<count;i++)
             {
                 var pos=offset+new Vector3(rng.Next(-46,47),0,rng.Next(-46,47));
-                if(pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3) continue;
+                if(pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || PlanarDistance(pos,new Vector3(41,0,8))<3 || PlanarDistance(pos,new Vector3(105,0,10))<3) continue;
                 bool overlaps=false;
                 foreach(var n in nodes)if((n.position-pos).sqrMagnitude<5){overlaps=true;break;}
                 if(overlaps)continue;
@@ -284,15 +291,9 @@ public partial class WorldGame : MonoBehaviour
                 if(resource=="矿石"&&i%4==0)resource=region==0?"铜矿":"铁矿";
                 AddNode(resource,pos);
             }
-            for(int i=0;i<12;i++)
-            {
-                var pos=offset+new Vector3(rng.Next(-42,43),0,rng.Next(-42,43));
-                if(pos.sqrMagnitude>110&&!InLake(pos,1))AddEnemy(pos,region,false);
-            }
         }
         for(int i=0;i<12;i++) AddNode("鱼",new Vector3(-46.5f,0,53+i*7));
-        if(!data.forest) AddEnemy(new Vector3(41,0,8),0,true);
-        if(!data.coast) AddEnemy(new Vector3(105,0,10),1,true);
+        InitializeSurfaceEnemies();
         Shape("Mine portal",PrimitiveType.Cylinder,new Vector3(-10,.08f,-10),new Vector3(3,.15f,3),new Color(.42f,.36f,.54f));
     }
     void AddNode(string type,Vector3 p)
@@ -337,14 +338,6 @@ public partial class WorldGame : MonoBehaviour
         IndexObstacle(node);
         if(underground)cave.Add(obj);
     }
-    void AddEnemy(Vector3 p,int region,bool boss)
-    {
-        float size=boss?2.3f:.85f;
-        var obj=Shape(boss?"Guardian":"Slime",PrimitiveType.Sphere,p+Vector3.up*size*.5f,Vector3.one*size,boss?new Color(.7f,.21f,.17f):new Color(.66f,.34f,.38f));
-        float hp=boss?100+region*35:25+region*12;
-        enemies.Add(new Enemy{obj=obj,home=obj.transform.position,hp=hp,max=hp,region=region,boss=boss});
-        if(underground)cave.Add(obj);
-    }
     void Update()
     {
         float dt=Time.deltaTime;
@@ -364,21 +357,9 @@ public partial class WorldGame : MonoBehaviour
         }
         foreach(var n in nodes)
             if(!n.obj.activeSelf && n.respawn>0 && Time.time>=n.respawn && (n.obstacleRadius<=0 || PlanarDistance(player.position,n.position)>n.obstacleRadius+PlayerClearance+.2f)){n.hp=n.max;n.obj.SetActive(true);n.respawn=0;}
-        foreach(var e in enemies)
-        {
-            if(!e.obj.activeSelf)continue;
-            if((underground!=(e.region==3))||!RegionOpen(e.region))continue;
-            var delta=player.position-e.obj.transform.position;delta.y=0;
-            float distance=delta.magnitude;
-            e.cooldown-=dt;
-            if(distance<7 && distance>1.5f)
-            {
-                Vector3 next=e.obj.transform.position+delta.normalized*(e.boss?1.5f:2f)*dt;
-                if(Allowed(next))e.obj.transform.position=next;
-            }
-            if(distance<1.8f && e.cooldown<=0){health-=Mathf.Max(2,(e.boss?12:6)-data.armor*2);e.cooldown=1.2f;}
-        }
-        if(health<=0){cameraInitialized=false;CancelMovement();health=100;if(underground) ToggleCave();player.position=new Vector3(0,1,0);data.gold=Mathf.Max(0,data.gold-5);Tell("你回到了营地");}
+        if(panel=="")TickCombat(dt);
+        UpdateCombatEffects(dt);
+        if(health<=0){ClearCombatEffects();cameraInitialized=false;CancelMovement();health=100;if(underground) ToggleCave();player.position=new Vector3(0,1,0);data.gold=Mathf.Max(0,data.gold-5);Tell("你回到了营地");}
         if(autosave>15){Save();autosave=0;}
         UpdateCamera();
     }
@@ -414,28 +395,10 @@ public partial class WorldGame : MonoBehaviour
         if(best==null){Tell("点击资源或走近矿洞");return;}
         BeginGather(best);
     }
-    void Attack()
-    {
-        if(attackTimer>0)return;
-        attackTimer=data.weapon==2?1.05f:.55f;
-        float range=data.weapon==3?8:data.weapon==1?4:2.7f;
-        Enemy best=null;float distance=range;
-        foreach(var e in enemies)if(e.obj.activeSelf&&RegionOpen(e.region)&&underground==(e.region==3))
-        {float d=Vector3.Distance(player.position,e.obj.transform.position);if(d<distance){best=e;distance=d;}}
-        if(best==null){Tell("攻击范围内没有敌人");return;}
-        best.hp-= (data.weapon==4?35:data.weapon==2?24:data.weapon==1?16:data.weapon==3?13:12)+data.xp/30;
-        Tell("命中 "+Mathf.Max(0,Mathf.CeilToInt(best.hp))+"/"+best.max);
-        if(best.hp<=0)
-        {
-            best.obj.SetActive(false);data.gold+=best.boss?30:3;data.xp+=best.boss?50:8;
-            if(best.boss&&best.region==0){data.forest=true;forestGate.SetActive(false);Tell("森林区域已解锁");}
-            if(best.boss&&best.region==1){data.coast=true;coastGate.SetActive(false);Tell("海岸区域已解锁");}
-            Save();
-        }
-    }
     void ToggleCave()
     {
         cameraInitialized=false;
+        ClearCombatEffects();
         CancelMovement();
         if(underground)
         {
@@ -446,8 +409,10 @@ public partial class WorldGame : MonoBehaviour
         cave.Add(Shape("Mine floor",PrimitiveType.Cube,new Vector3(CaveX,-.55f,0),new Vector3(28,1,28),new Color(.30f,.29f,.35f)));
         cave.Add(Shape("Exit",PrimitiveType.Cylinder,new Vector3(CaveX,.08f,0),new Vector3(2,.15f,2),Color.cyan));
         var rng=new System.Random(++caveSeed+Environment.TickCount);
-        for(int i=0;i<19;i++){Vector3 p=new Vector3(CaveX+rng.Next(-12,13),0,rng.Next(-12,13));if(Vector3.Distance(p,new Vector3(CaveX,0,0))>3)AddNode(i%3==0?"药草":"矿石",p);}
-        for(int i=0;i<6;i++)AddEnemy(new Vector3(CaveX+rng.Next(-11,12),0,rng.Next(-11,12)),3,i==5);
+        for(int i=0;i<19;i++){Vector3 p=new Vector3(CaveX+rng.Next(-12,13),0,rng.Next(-12,13));if(Vector3.Distance(p,new Vector3(CaveX,0,0))>3 && PlanarDistance(p,new Vector3(CaveX+8,0,7))>3)AddNode(i%3==0?"药草":"矿石",p);}
+        regionStarted[3]=false;
+        StartRegionSpawns(3);
+        SpawnGuardian(new Vector3(CaveX+8,0,7),3);
         EnsureWalkablePosition();
         Tell("进入随机矿洞，返回蓝色入口可离开");
     }
@@ -472,6 +437,7 @@ public partial class WorldGame : MonoBehaviour
             GUI.skin.box.font=uiFont;
         }
         GUI.skin.label.fontSize=24; GUI.skin.button.fontSize=26; GUI.skin.box.fontSize=25;
+        DrawCombatHUD();
         GUI.Box(HudRect,"");
         GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/100   等级 "+(1+data.xp/30));
         GUI.Label(new Rect(36,89,460,34),weapons[data.weapon]+"  |  "+(underground?"随机矿洞":data.coast?"海岸已开放":data.forest?"森林已开放":"草原营地"));
@@ -485,14 +451,9 @@ public partial class WorldGame : MonoBehaviour
             DrawGatherProgress();
             DrawToolBar();
             if(GUI.Button(InteractRect,"采集 / 互动")) Interact();
-            if(GUI.RepeatButton(AttackRect,"攻击")) Attack();
+            DrawCombatControls();
             return;
         }
         if(panel=="制作")DrawCrafting();else DrawInventory();
     }
 }
-
-
-
-
-
