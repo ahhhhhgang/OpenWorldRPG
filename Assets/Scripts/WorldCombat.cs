@@ -4,7 +4,7 @@ using UnityEngine;
 
 public partial class WorldGame
 {
-    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian }
+    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian, FrostWolf, Scorpion, Crab }
     sealed class EnemyStats
     {
         public readonly string name;
@@ -32,7 +32,10 @@ public partial class WorldGame
         new EnemyStats("野狼",32,7,3.0f,7.0f,1.7f,1.1f,5,10),
         new EnemyStats("野猪",46,9,2.1f,6.0f,1.8f,1.5f,7,12),
         new EnemyStats("骷髅",58,11,2.2f,7.5f,1.9f,1.3f,9,16),
-        new EnemyStats("守卫",120,14,1.65f,8,2.2f,1.4f,30,50)
+        new EnemyStats("守卫",120,14,1.65f,8,2.2f,1.4f,30,50),
+        new EnemyStats("雪狼",64,12,3.1f,8,1.8f,1.1f,12,19),
+        new EnemyStats("沙蝎",59,13,2.4f,7,1.9f,1.2f,11,17),
+        new EnemyStats("海蟹",52,10,2.0f,6,1.8f,1.4f,10,16)
     };
 
     static readonly SpawnRule[] SpawnRules =
@@ -40,11 +43,15 @@ public partial class WorldGame
         new SpawnRule(10,18,6,EnemyKind.Slime,EnemyKind.Slime,EnemyKind.Wolf,EnemyKind.Boar),
         new SpawnRule(12,24,5,EnemyKind.Wolf,EnemyKind.Boar,EnemyKind.Skeleton),
         new SpawnRule(12,28,4,EnemyKind.Boar,EnemyKind.Skeleton,EnemyKind.Skeleton),
-        new SpawnRule(5,8,8,EnemyKind.Slime,EnemyKind.Skeleton)
+        new SpawnRule(5,8,8,EnemyKind.Slime,EnemyKind.Skeleton),
+        new SpawnRule(10,20,6,EnemyKind.Slime,EnemyKind.Boar,EnemyKind.Wolf),
+        new SpawnRule(10,22,5,EnemyKind.FrostWolf,EnemyKind.Skeleton),
+        new SpawnRule(10,22,5,EnemyKind.Scorpion,EnemyKind.Skeleton),
+        new SpawnRule(10,20,5,EnemyKind.Crab,EnemyKind.Crab)
     };
 
-    readonly float[] spawnTimers=new float[4];
-    readonly bool[] regionStarted=new bool[4];
+    readonly float[] spawnTimers=new float[RegionCount];
+    readonly bool[] regionStarted=new bool[RegionCount];
     readonly System.Random spawnRandom=new System.Random(371);
 
     GUIStyle monsterLabel, damageLabel;
@@ -72,17 +79,14 @@ public partial class WorldGame
 
     int CurrentRegion(Vector3 p)
     {
-        if(underground)return 3;
-        if(p.x>RegionHalfSize)return 1;
-        if(p.z>RegionHalfSize)return 2;
-        return 0;
+        return underground?3:SurfaceRegion(p);
     }
 
     EnemyStats Stats(Enemy e)=>MonsterStats[(int)e.kind];
     string EnemyName(Enemy e)
     {
         if(!e.boss)return Stats(e).name;
-        return e.region==0?"草原守卫":e.region==1?"森林守卫":"矿洞守卫";
+        return RegionNames[e.region]+"守卫";
     }
 
     bool EnemyAvailable(Enemy e)
@@ -92,10 +96,12 @@ public partial class WorldGame
 
     void InitializeSurfaceEnemies()
     {
-        regionStarted[0]=regionStarted[1]=regionStarted[2]=false;
-        for(int region=0;region<3;region++)if(RegionOpen(region))StartRegionSpawns(region);
+        foreach(int region in SurfaceRegions)regionStarted[region]=false;
+        foreach(int region in SurfaceRegions)if(RegionOpen(region))StartRegionSpawns(region);
         if(!data.forest)SpawnGuardian(new Vector3(41,0,8),0);
         if(!data.coast)SpawnGuardian(new Vector3(105,0,10),1);
+        if(!data.desert)SpawnGuardian(new Vector3(-125,0,8),4);
+        if(!data.ocean)SpawnGuardian(new Vector3(0,0,126),2);
         SpawnAt(new Vector3(8,0,-5),0,EnemyKind.Slime,false);
         SpawnAt(new Vector3(-9,0,1),0,EnemyKind.Slime,false);
     }
@@ -123,7 +129,7 @@ public partial class WorldGame
             return player.position+new Vector3(Mathf.Cos(angle)*distance,-player.position.y,Mathf.Sin(angle)*distance);
         }
         float half=region==3?11:RegionHalfSize-2;
-        Vector3 center=region==3?new Vector3(CaveX,0,0):region==1?new Vector3(RegionHalfSize*2,0,0):region==2?new Vector3(0,0,RegionHalfSize*2):Vector3.zero;
+        Vector3 center=RegionCenters[region];
         return center+new Vector3(((float)spawnRandom.NextDouble()*2-1)*half,0,((float)spawnRandom.NextDouble()*2-1)*half);
     }
 
@@ -193,9 +199,9 @@ public partial class WorldGame
             Shape("Eye L",PrimitiveType.Sphere,new Vector3(-.25f,.6f,-.48f),Vector3.one*.14f,dark,root);
             Shape("Eye R",PrimitiveType.Sphere,new Vector3(.25f,.6f,-.48f),Vector3.one*.14f,dark,root);
         }
-        else if(kind==EnemyKind.Wolf||kind==EnemyKind.Boar)
+        else if(kind==EnemyKind.Wolf||kind==EnemyKind.Boar||kind==EnemyKind.FrostWolf)
         {
-            Color color=kind==EnemyKind.Wolf?new Color(.48f,.53f,.66f):new Color(.62f,.36f,.22f);
+            Color color=kind==EnemyKind.FrostWolf?new Color(.79f,.91f,1):kind==EnemyKind.Wolf?new Color(.48f,.53f,.66f):new Color(.62f,.36f,.22f);
             Shape("Body",PrimitiveType.Sphere,new Vector3(0,.66f,0),new Vector3(.95f,.95f,1.65f),color,root);
             Shape("Head",PrimitiveType.Sphere,new Vector3(0,.85f,-.82f),new Vector3(.78f,.85f,.82f),color,root);
             Shape("Snout",PrimitiveType.Cube,new Vector3(0,.68f,-1.22f),new Vector3(.48f,.35f,.55f),dark,root);
@@ -207,6 +213,17 @@ public partial class WorldGame
                 if(kind==EnemyKind.Boar)
                     Shape("Tusk",PrimitiveType.Cube,new Vector3(.31f*x,.62f,-1.29f),new Vector3(.13f,.38f,.16f),new Color(.92f,.88f,.68f),root);
             }
+        }
+        else if(kind==EnemyKind.Crab||kind==EnemyKind.Scorpion)
+        {
+            Color shell=kind==EnemyKind.Crab?new Color(.88f,.32f,.18f):new Color(.51f,.34f,.22f);
+            Shape("Shell",PrimitiveType.Sphere,new Vector3(0,.4f,0),new Vector3(1.25f,.7f,1.15f),shell,root);
+            for(int x=-1;x<=1;x+=2)
+            {
+                Shape("Claw",PrimitiveType.Sphere,new Vector3(.8f*x,.45f,-.65f),new Vector3(.60f,.4f,.65f),shell,root);
+                for(int z=-1;z<=1;z++)Shape("Leg",PrimitiveType.Cube,new Vector3(.65f*x,.2f,z*.34f),new Vector3(.78f,.12f,.16f),shell,root);
+            }
+            if(kind==EnemyKind.Scorpion)Shape("Stinger",PrimitiveType.Capsule,new Vector3(0,.8f,.8f),new Vector3(.24f,.65f,.24f),dark,root);
         }
         else if(kind==EnemyKind.Skeleton)
         {
@@ -237,7 +254,7 @@ public partial class WorldGame
     void TickCombat(float dt)
     {
 
-        for(int region=0;region<4;region++)
+        for(int region=0;region<RegionCount;region++)
         {
             if(!RegionOpen(region)||(underground!=(region==3)))continue;
             if(!regionStarted[region])StartRegionSpawns(region);
@@ -337,19 +354,22 @@ public partial class WorldGame
     {
         if(!enemy.obj.activeSelf)return;
         enemy.obj.SetActive(false);
+        DropEnemyLoot(enemy);
         var stats=Stats(enemy);
         data.gold+=stats.gold+enemy.region*2;
         data.xp+=stats.xp+enemy.region*2;
         if(enemy.boss&&enemy.region==0)
         {
-            data.forest=true;forestGate.SetActive(false);
+            data.forest=true;RefreshRegionGates();
             Tell("森林区域已解锁");
         }
         else if(enemy.boss&&enemy.region==1)
         {
-            data.coast=true;coastGate.SetActive(false);
-            Tell("海岸区域已解锁");
+            data.coast=true;RefreshRegionGates();
+            Tell("海岸与雪地已解锁");
         }
+        else if(enemy.boss&&enemy.region==4){data.desert=true;RefreshRegionGates();Tell("沙漠区域已解锁");}
+        else if(enemy.boss&&enemy.region==2){data.ocean=true;RefreshRegionGates();Tell("海洋区域已解锁");}
         else Tell("击败 "+EnemyName(enemy)+"  金币+"+(stats.gold+enemy.region*2));
         Save();
     }
@@ -466,7 +486,7 @@ public partial class WorldGame
 
     void DrawCombatControls()
     {
-        int region=CurrentRegion(player.position);
+        int region=Mathf.Max(0,CurrentRegion(player.position));
         SpawnRule rule=SpawnRules[region];
         GUI.Box(new Rect(20,248,680,45),"怪物 "+CountMonsters(region)+"/"+rule.maximum+"   "+rule.interval+"秒刷新");
         if(GUI.Button(new Rect(375,1160,198,88),data.autoAttack?"自动攻击 开":"自动攻击 关"))

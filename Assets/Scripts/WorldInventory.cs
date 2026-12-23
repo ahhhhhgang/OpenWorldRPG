@@ -4,7 +4,7 @@ using UnityEngine;
 public partial class WorldGame
 {
     enum ItemCategory { All, Materials, Consumables, Weapons, Equipment, Accessories, Currency, Tools }
-    enum ItemId { Wood, Stone, Herb, Fish, Gold, Sword, Spear, Hammer, Bow, IronSword, Armor, Charm, Copper, Iron, Potion, Axe, Pickaxe, Sickle, Rod }
+    enum ItemId { Wood, Stone, Herb, Fish, Gold, Sword, Spear, Hammer, Bow, IronSword, Armor, Charm, Copper, Iron, Potion, Axe, Pickaxe, Sickle, Rod, SlimeGel, WolfPelt, BoarMeat, Bone, GuardianShard, CrabShell, FrostCrystal, Venom }
 
     sealed class ItemDefinition
     {
@@ -43,7 +43,15 @@ public partial class WorldGame
         new ItemDefinition(ItemId.Axe,ItemCategory.Tools,"斧头","斧",new Color(.63f,.43f,.27f),"用于砍伐树木，升级可提高速度与产量。"),
         new ItemDefinition(ItemId.Pickaxe,ItemCategory.Tools,"镐","镐",new Color(.53f,.63f,.68f),"用于挖矿，石质可挖铜矿，铜质可挖铁矿。"),
         new ItemDefinition(ItemId.Sickle,ItemCategory.Tools,"镰刀","镰",new Color(.46f,.66f,.37f),"用于采摘草丛，升级可提高速度与产量。"),
-        new ItemDefinition(ItemId.Rod,ItemCategory.Tools,"鱼竿","竿",new Color(.35f,.62f,.75f),"用于捕捞鱼群，升级可提高速度与产量。")
+        new ItemDefinition(ItemId.Rod,ItemCategory.Tools,"鱼竿","竿",new Color(.35f,.62f,.75f),"用于捕捞鱼群，升级可提高速度与产量。"),
+        new ItemDefinition(ItemId.SlimeGel,ItemCategory.Materials,"凝胶","胶",new Color(.48f,.78f,.28f),"史莱姆掉落的黏性材料。"),
+        new ItemDefinition(ItemId.WolfPelt,ItemCategory.Materials,"狼皮","皮",new Color(.56f,.58f,.65f),"击败野狼获得的兽皮。"),
+        new ItemDefinition(ItemId.BoarMeat,ItemCategory.Consumables,"野猪肉","肉",new Color(.75f,.38f,.30f),"食用后恢复25点生命。"),
+        new ItemDefinition(ItemId.Bone,ItemCategory.Materials,"骨片","骨",new Color(.91f,.85f,.69f),"骷髅掉落的骨质材料。"),
+        new ItemDefinition(ItemId.GuardianShard,ItemCategory.Materials,"守卫碎片","碎",new Color(.89f,.43f,.21f),"击败区域守卫获得的稀有材料。"),
+        new ItemDefinition(ItemId.CrabShell,ItemCategory.Materials,"蟹壳","壳",new Color(.88f,.35f,.22f),"海蟹掉落的坚硬外壳。"),
+        new ItemDefinition(ItemId.FrostCrystal,ItemCategory.Materials,"冰晶","冰",new Color(.58f,.87f,.98f),"雪狼掉落的冰元素材料。"),
+        new ItemDefinition(ItemId.Venom,ItemCategory.Materials,"蝎毒","毒",new Color(.56f,.35f,.68f),"沙蝎掉落的特殊材料。")
     };
 
     ItemCategory inventoryCategory;
@@ -91,6 +99,14 @@ public partial class WorldGame
             case ItemId.Copper:return data.copperOre;
             case ItemId.Iron:return data.ironOre;
             case ItemId.Potion:return data.potions;
+            case ItemId.SlimeGel:return data.slimeGel;
+            case ItemId.WolfPelt:return data.wolfPelt;
+            case ItemId.BoarMeat:return data.boarMeat;
+            case ItemId.Bone:return data.bone;
+            case ItemId.GuardianShard:return data.guardianShard;
+            case ItemId.CrabShell:return data.crabShell;
+            case ItemId.FrostCrystal:return data.frostCrystal;
+            case ItemId.Venom:return data.venom;
             case ItemId.Axe:case ItemId.Pickaxe:case ItemId.Sickle:case ItemId.Rod:return 1;
             case ItemId.Armor: return data.armor>0?1:0;
             case ItemId.Charm: return data.accessory>0?1:0;
@@ -129,6 +145,7 @@ public partial class WorldGame
         if(item.id==ItemId.Herb) return "使用药草（2）";
         if(item.id==ItemId.Fish) return "食用鱼（1）";
         if(item.id==ItemId.Potion)return "使用治疗药剂（1）";
+        if(item.id==ItemId.BoarMeat)return "食用野猪肉（1）";
         return "";
     }
 
@@ -158,13 +175,14 @@ public partial class WorldGame
             if(!TrySpend(ItemRecipe(item.id)))return;
             data.accessory++;Tell("饰品强化 +"+data.accessory);
         }
-        else if(item.id==ItemId.Herb || item.id==ItemId.Fish || item.id==ItemId.Potion)
+        else if(item.id==ItemId.Herb || item.id==ItemId.Fish || item.id==ItemId.Potion || item.id==ItemId.BoarMeat)
         {
             if(health>=100){Tell("生命值已满");return;}
             int cost=item.id==ItemId.Herb?2:1;
             if(ItemCount(item.id)<cost){Tell("物品数量不足");return;}
             if(item.id==ItemId.Herb){data.herbs-=cost;health=Mathf.Min(100,health+35);}
             else if(item.id==ItemId.Potion){data.potions--;health=Mathf.Min(100,health+60);}
+            else if(item.id==ItemId.BoarMeat){data.boarMeat--;health=Mathf.Min(100,health+25);}
             else{data.fish-=cost;health=Mathf.Min(100,health+20);}
             Tell("恢复生命至 "+Mathf.CeilToInt(health));
         }
@@ -286,7 +304,3 @@ public partial class WorldGame
         inventorySmall.normal.textColor=TextColor;
     }
 }
-
-
-
-

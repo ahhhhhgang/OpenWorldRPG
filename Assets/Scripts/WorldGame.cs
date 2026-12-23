@@ -7,11 +7,12 @@ public partial class WorldGame : MonoBehaviour
     [Serializable] public class SaveData
     {
         public int wood, stone, fish, herbs, gold, xp, weapon, armor, accessory;
-        public bool forest, coast; public int unlockedWeapons = 1;
+        public bool forest, coast, desert, ocean; public int unlockedWeapons = 1;
         public int axeLevel=1,pickLevel=1,sickleLevel=1,rodLevel=1;
         public int copperOre,ironOre,potions;
         public bool autoAttack;
         public int combatVersion;
+        public int slimeGel,wolfPelt,boarMeat,bone,guardianShard,crabShell,frostCrystal,venom;
         public float x, z;
     }
     class Node
@@ -147,6 +148,7 @@ public partial class WorldGame : MonoBehaviour
         Vector3 point=ray.GetPoint(distance);
         point.y=1;
         if(!underground&&workbenchBounds.IntersectRay(ray)){ApproachWorkbench();return;}
+        if(TrySelectLoot(ray,point))return;
         Node resource=PickResource(ray,point);
         if(resource!=null){BeginGather(resource);return;}
         if(!Allowed(point)){CancelMovement();Tell("该区域暂时无法进入");return;}
@@ -248,14 +250,7 @@ public partial class WorldGame : MonoBehaviour
     }
     void GenerateWorld()
     {
-        Shape("Meadow",PrimitiveType.Cube,new Vector3(0,-.55f,0),new Vector3(96,1,96),new Color(.43f,.68f,.32f));
-        Shape("Forest",PrimitiveType.Cube,new Vector3(96,-.55f,0),new Vector3(96,1,96),new Color(.27f,.48f,.26f));
-        Shape("Coast",PrimitiveType.Cube,new Vector3(0,-.55f,96),new Vector3(96,1,96),new Color(.69f,.66f,.43f));
-        Shape("Ocean",PrimitiveType.Cube,new Vector3(-64,-.35f,96),new Vector3(32,.4f,96),new Color(.20f,.58f,.78f));
-        forestGate=Shape("Forest seal",PrimitiveType.Cube,new Vector3(48,1,0),new Vector3(.5f,2,96),new Color(.51f,.26f,.65f));
-        coastGate=Shape("Coast seal",PrimitiveType.Cube,new Vector3(0,1,48),new Vector3(96,2,.5f),new Color(.35f,.59f,.84f));
-        forestGate.SetActive(!data.forest); coastGate.SetActive(!data.coast);
-
+        GenerateRegionTerrain();
         GenerateLake(LakeCenter,LakeRadius);
         GenerateLake(SecondLakeCenter,SecondLakeRadius);
         CreateWorkbench();
@@ -276,19 +271,19 @@ public partial class WorldGame : MonoBehaviour
         AddNode("铁矿",new Vector3(59,0,-5));
 
         var rng=new System.Random(174);
-        for(int region=0;region<3;region++)
+        foreach(int region in SurfaceRegions)
         {
-            Vector3 offset=region==1?new Vector3(96,0,0):region==2?new Vector3(0,0,96):Vector3.zero;
-            int count = region==0?145:105;
+            Vector3 offset=RegionCenters[region];
+            int count = region==0?145:region==7?55:85;
             for(int i=0;i<count;i++)
             {
                 var pos=offset+new Vector3(rng.Next(-46,47),0,rng.Next(-46,47));
-                if(pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || PlanarDistance(pos,new Vector3(41,0,8))<3 || PlanarDistance(pos,new Vector3(105,0,10))<3) continue;
+                if(pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || NearGuardianSpawn(pos)) continue;
                 bool overlaps=false;
                 foreach(var n in nodes)if((n.position-pos).sqrMagnitude<5){overlaps=true;break;}
                 if(overlaps)continue;
-                string resource=i%3==0?"矿石":i%3==1?"木材":"药草";
-                if(resource=="矿石"&&i%4==0)resource=region==0?"铜矿":"铁矿";
+                string resource=region==7?"鱼":i%3==0?"矿石":i%3==1?"木材":"药草";
+                if(resource=="矿石"&&i%4==0)resource=region==0||region==4?"铜矿":"铁矿";
                 AddNode(resource,pos);
             }
         }
@@ -359,18 +354,11 @@ public partial class WorldGame : MonoBehaviour
             if(!n.obj.activeSelf && n.respawn>0 && Time.time>=n.respawn && (n.obstacleRadius<=0 || PlanarDistance(player.position,n.position)>n.obstacleRadius+PlayerClearance+.2f)){n.hp=n.max;n.obj.SetActive(true);n.respawn=0;}
         if(panel=="")TickCombat(dt);
         UpdateCombatEffects(dt);
+        if(panel==""&&health>0)UpdateLoot();
+        UpdateRegionTravel();
         if(health<=0){ClearCombatEffects();cameraInitialized=false;CancelMovement();health=100;if(underground) ToggleCave();player.position=new Vector3(0,1,0);data.gold=Mathf.Max(0,data.gold-5);Tell("你回到了营地");}
         if(autosave>15){Save();autosave=0;}
         UpdateCamera();
-    }
-    bool RegionOpen(int r){return r==0||r==3||(r==1&&data.forest)||(r==2&&data.coast);}
-    bool Allowed(Vector3 p)
-    {
-        if(underground)return Mathf.Abs(p.x-CaveX)<13&&Mathf.Abs(p.z)<13;
-        if(p.x < -RegionHalfSize || p.z < -RegionHalfSize || InLake(p,.12f))return false;
-        if(p.x>RegionHalfSize && p.x<RegionHalfSize*3 && Mathf.Abs(p.z)<RegionHalfSize)return data.forest;
-        if(p.z>RegionHalfSize && p.z<RegionHalfSize*3 && Mathf.Abs(p.x)<RegionHalfSize)return data.coast;
-        return p.x<=RegionHalfSize&&p.z<=RegionHalfSize;
     }
     void UpdateCamera()
     {
@@ -402,6 +390,7 @@ public partial class WorldGame : MonoBehaviour
         CancelMovement();
         if(underground)
         {
+            ClearCaveLoot();
             nodes.RemoveAll(n=>cave.Contains(n.obj));enemies.RemoveAll(e=>cave.Contains(e.obj));RebuildObstacleIndex();
             foreach(var g in cave)Destroy(g);cave.Clear();underground=false;player.position=surfacePosition;return;
         }
@@ -437,10 +426,11 @@ public partial class WorldGame : MonoBehaviour
             GUI.skin.box.font=uiFont;
         }
         GUI.skin.label.fontSize=24; GUI.skin.button.fontSize=26; GUI.skin.box.fontSize=25;
+        DrawLootLabels();
         DrawCombatHUD();
         GUI.Box(HudRect,"");
         GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/100   等级 "+(1+data.xp/30));
-        GUI.Label(new Rect(36,89,460,34),weapons[data.weapon]+"  |  "+(underground?"随机矿洞":data.coast?"海岸已开放":data.forest?"森林已开放":"草原营地"));
+        GUI.Label(new Rect(36,89,460,34),weapons[data.weapon]+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
         GUI.Label(new Rect(36,128,630,35),"木 "+data.wood+"   石 "+data.stone+"   鱼 "+data.fish+"   草 "+data.herbs+"   金 "+data.gold);
         if(GUI.Button(BagRect,"背包 / 装备")){if(panel=="") OpenInventory();else CloseInventory();}
         GUI.Box(new Rect(20,190,505,52),messageTime>0?message:"点击资源自动采集");
