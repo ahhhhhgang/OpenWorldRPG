@@ -280,7 +280,7 @@ public partial class WorldGame
             {
                 if(e.cooldown<=0)
                 {
-                    int damage=Mathf.Max(2,Mathf.RoundToInt(stats.damage*(1+e.region*.22f))-TotalEquipmentStats().defense);
+                    int damage=Mathf.Max(2,Mathf.RoundToInt(stats.damage*(1+e.region*.22f))-TotalDefense());
                     health-=damage;
                     e.cooldown=stats.interval;
                     AddDamageText(player.position,"-"+damage,new Color(1,.42f,.3f));
@@ -341,7 +341,7 @@ public partial class WorldGame
         }
         if(best==null){if(manual)Tell("攻击范围内没有敌人");return;}
         attackTimer=weapon==2?1.05f:weapon==3?.75f:.55f;
-        int damage=WeaponDamage()+data.xp/30+TotalEquipmentStats().attack;
+        int damage=TotalAttack();
         Vector3 direction=best.obj.transform.position-player.position;direction.y=0;
         if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
         ShowWeaponEffect(weapon,player.position,best.obj.transform.position);
@@ -357,7 +357,8 @@ public partial class WorldGame
         DropEnemyLoot(enemy);
         var stats=Stats(enemy);
         data.gold+=stats.gold+enemy.region*2;
-        data.xp+=stats.xp+enemy.region*2;
+        int experience=stats.xp+enemy.region*2;
+        bool leveled=GainExperience(experience);
         if(enemy.boss&&enemy.region==0)
         {
             data.forest=true;RefreshRegionGates();
@@ -371,6 +372,7 @@ public partial class WorldGame
         else if(enemy.boss&&enemy.region==4){data.desert=true;RefreshRegionGates();Tell("沙漠区域已解锁");}
         else if(enemy.boss&&enemy.region==2){data.ocean=true;RefreshRegionGates();Tell("海洋区域已解锁");}
         else Tell("击败 "+EnemyName(enemy)+"  金币+"+(stats.gold+enemy.region*2));
+        Tell(message+"  经验+"+experience+(leveled?"  升级至 "+CharacterLevel():""));
         Save();
     }
 

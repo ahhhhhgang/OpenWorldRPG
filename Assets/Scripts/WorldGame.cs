@@ -12,6 +12,7 @@ public partial class WorldGame : MonoBehaviour
         public int copperOre,ironOre,potions;
         public bool autoAttack;
         public int combatVersion;
+        public int strength,vitality,endurance,agility;
         public List<EquipmentItem> gear=new List<EquipmentItem>();
         public int[] gearSlots=new int[12];
         public int equipmentVersion,nextGearId=1;
@@ -82,6 +83,8 @@ public partial class WorldGame : MonoBehaviour
         NormalizeTools();
         NormalizeCombat();
         NormalizeEquipment();
+        NormalizeCharacter();
+        health=MaxHealth();
         uiFont=Resources.Load<Font>("NotoSansSC");
         if(uiFont==null) Debug.LogError("Embedded Chinese font was not loaded.");
         colorBlock=new MaterialPropertyBlock();
@@ -136,7 +139,7 @@ public partial class WorldGame : MonoBehaviour
         GUI.DrawTexture(new Rect(ui.x-36,ui.y-36,72,72),playerIcon,ScaleMode.StretchToFill,true);
     }
     static Rect HudRect => new Rect(20,32,680,148);
-    static Rect BagRect => new Rect(500,48,180,54);
+    static Rect BagRect => new Rect(500,40,180,42);
     static Rect InteractRect => new Rect(20,1160,325,88);
     static Rect AttackRect => new Rect(375,1160,325,88);
     Vector2 ToUI(Vector2 screen)
@@ -433,8 +436,9 @@ public partial class WorldGame : MonoBehaviour
         DrawLootLabels();
         DrawCombatHUD();
         GUI.Box(HudRect,"");
-        GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+(1+data.xp/30));
-        GUI.Label(new Rect(36,89,460,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
+        GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+CharacterLevel());
+        GUI.Label(new Rect(36,89,455,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
+        if(GUI.Button(new Rect(500,85,180,42),"角色 "+(AvailableAttributePoints()>0?"+"+AvailableAttributePoints():""))){if(panel=="角色")CloseInventory();else OpenCharacter();}
         GUI.Label(new Rect(36,128,630,35),"木 "+data.wood+"   石 "+data.stone+"   鱼 "+data.fish+"   草 "+data.herbs+"   金 "+data.gold);
         if(GUI.Button(BagRect,"背包 / 装备")){if(panel=="") OpenInventory();else CloseInventory();}
         GUI.Box(new Rect(20,190,505,52),messageTime>0?message:"点击资源自动采集");
@@ -448,6 +452,6 @@ public partial class WorldGame : MonoBehaviour
             DrawCombatControls();
             return;
         }
-        if(panel=="制作")DrawCrafting();else if(panel=="装备")DrawEquipment();else DrawInventory();
+        if(panel=="制作")DrawCrafting();else if(panel=="装备")DrawEquipment();else if(panel=="角色")DrawCharacter();else DrawInventory();
     }
 }

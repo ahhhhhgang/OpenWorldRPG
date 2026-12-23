@@ -237,8 +237,8 @@ public partial class WorldGame
         return total;
     }
 
-    int MaxHealth()=>100+TotalEquipmentStats().health;
-    float MoveSpeed()=>5+TotalEquipmentStats().speed;
+    int MaxHealth()=>CharacterHealth()+TotalEquipmentStats().health;
+    float MoveSpeed()=>CharacterSpeed()+TotalEquipmentStats().speed;
     int WeaponDamage()=>data.weapon==4?35:data.weapon==2?24:data.weapon==1?16:data.weapon==3?13:data.weapon==0?12:4;
     string EquippedWeaponName()=>data.weapon>=0&&data.weapon<weapons.Length?weapons[data.weapon]:"空手";
 
@@ -279,7 +279,7 @@ public partial class WorldGame
         if(InventoryButton(new Rect(416,280,125,52),"背包",false)){OpenInventory();return;}
         if(InventoryButton(new Rect(550,280,126,52),"关闭",false)){CloseInventory();return;}
         var total=TotalEquipmentStats();
-        GUI.Label(new Rect(44,335,635,60),"攻击 "+(WeaponDamage()+data.xp/30+total.attack)+"   防御 "+total.defense+"   生命 "+MaxHealth()+"\n移动 "+MoveSpeed().ToString("0.##")+"   木材产量 +"+total.gather,inventorySmall);
+        GUI.Label(new Rect(44,335,635,60),"攻击 "+TotalAttack()+"   防御 "+TotalDefense()+"   生命 "+MaxHealth()+"\n移动 "+MoveSpeed().ToString("0.##")+"   木材产量 +"+total.gather,inventorySmall);
         for(int i=0;i<GearSlotCount;i++)
         {
             var slot=(GearSlot)i;
