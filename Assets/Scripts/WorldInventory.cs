@@ -1,10 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class WorldGame
 {
     enum ItemCategory { All, Materials, Consumables, Weapons, Equipment, Accessories, Currency, Tools }
-    enum ItemId { Wood, Stone, Herb, Fish, Gold, Sword, Spear, Hammer, Bow, IronSword, Armor, Charm, Copper, Iron, Potion, Axe, Pickaxe, Sickle, Rod, SlimeGel, WolfPelt, BoarMeat, Bone, GuardianShard, CrabShell, FrostCrystal, Venom }
+    enum ItemId { Wood, Stone, Herb, Fish, Gold, Sword, Spear, Hammer, Bow, IronSword, Armor, Charm, Copper, Iron, Potion, Axe, Pickaxe, Sickle, Rod, SlimeGel, WolfPelt, BoarMeat, Bone, GuardianShard, CrabShell, FrostCrystal, Venom, WoodShield, IronShield, LeatherHelmet, IronHelmet, IronArmor, LeatherLegs, IronLegs, LeatherGloves, IronGloves, LeatherBoots, IronBoots, BoneNecklace, CrystalNecklace, CopperRing, IronRing, GuardianCharm }
 
     sealed class ItemDefinition
     {
@@ -51,7 +51,23 @@ public partial class WorldGame
         new ItemDefinition(ItemId.GuardianShard,ItemCategory.Materials,"守卫碎片","碎",new Color(.89f,.43f,.21f),"击败区域守卫获得的稀有材料。"),
         new ItemDefinition(ItemId.CrabShell,ItemCategory.Materials,"蟹壳","壳",new Color(.88f,.35f,.22f),"海蟹掉落的坚硬外壳。"),
         new ItemDefinition(ItemId.FrostCrystal,ItemCategory.Materials,"冰晶","冰",new Color(.58f,.87f,.98f),"雪狼掉落的冰元素材料。"),
-        new ItemDefinition(ItemId.Venom,ItemCategory.Materials,"蝎毒","毒",new Color(.56f,.35f,.68f),"沙蝎掉落的特殊材料。")
+        new ItemDefinition(ItemId.Venom,ItemCategory.Materials,"蝎毒","毒",new Color(.56f,.35f,.68f),"沙蝎掉落的特殊材料。"),
+        new ItemDefinition(ItemId.WoodShield,ItemCategory.Equipment,"木盾","木",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronShield,ItemCategory.Equipment,"铁盾","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherHelmet,ItemCategory.Equipment,"皮盔","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronHelmet,ItemCategory.Equipment,"铁盔","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronArmor,ItemCategory.Equipment,"铁胸甲","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherLegs,ItemCategory.Equipment,"皮护腿","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronLegs,ItemCategory.Equipment,"铁护腿","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherGloves,ItemCategory.Equipment,"皮手套","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronGloves,ItemCategory.Equipment,"铁手套","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherBoots,ItemCategory.Equipment,"皮靴","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronBoots,ItemCategory.Equipment,"铁靴","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.BoneNecklace,ItemCategory.Accessories,"骨项链","骨",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.CrystalNecklace,ItemCategory.Accessories,"晶石项链","晶",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.CopperRing,ItemCategory.Accessories,"铜戒指","铜",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronRing,ItemCategory.Accessories,"铁戒指","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.GuardianCharm,ItemCategory.Accessories,"守卫饰品","守",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。")
     };
 
     ItemCategory inventoryCategory;
@@ -89,6 +105,7 @@ public partial class WorldGame
 
     int ItemCount(ItemId item)
     {
+        if(IsGear(item))return GearCount(item);
         switch(item)
         {
             case ItemId.Wood: return data.wood;
@@ -108,11 +125,11 @@ public partial class WorldGame
             case ItemId.FrostCrystal:return data.frostCrystal;
             case ItemId.Venom:return data.venom;
             case ItemId.Axe:case ItemId.Pickaxe:case ItemId.Sickle:case ItemId.Rod:return 1;
-            case ItemId.Armor: return data.armor>0?1:0;
-            case ItemId.Charm: return data.accessory>0?1:0;
+
+
             default:
                 int weaponIndex=(int)item-(int)ItemId.Sword;
-                return weaponIndex==0 || data.weapon==weaponIndex || (data.unlockedWeapons & (1<<weaponIndex))!=0 ? 1:0;
+                return weaponIndex>=0 && weaponIndex<weapons.Length && (weaponIndex==0 || data.weapon==weaponIndex || (data.unlockedWeapons & (1<<weaponIndex))!=0) ? 1:0;
         }
     }
 
@@ -131,8 +148,7 @@ public partial class WorldGame
         int count=ItemCount(item.id);
         if(IsTool(item.id))return ToolTier(ItemTool(item.id))+" Lv"+ToolLevel(ItemTool(item.id));
         if(IsWeapon(item)) return data.weapon==WeaponIndex(item)?"已装备":count>0?"已拥有":"未制作";
-        if(item.id==ItemId.Armor) return count>0?"强化 +"+data.armor:"未制作";
-        if(item.id==ItemId.Charm) return count>0?"强化 +"+data.accessory:"未制作";
+        if(IsGear(item.id)) return count>0?"× "+count+" 穿戴"+EquippedGearCount(item.id):"未拥有";
         return "× "+count;
     }
 
@@ -140,8 +156,7 @@ public partial class WorldGame
     {
         if(IsTool(item.id))return "升级工具";
         if(IsWeapon(item)) return data.weapon==WeaponIndex(item)?"已装备":ItemCount(item.id)>0?"装备武器":"制作并装备（"+CostText(ItemRecipe(item.id))+"）";
-        if(item.id==ItemId.Armor) return "强化护甲（石5）";
-        if(item.id==ItemId.Charm) return "强化饰品（木5 草3）";
+        if(IsGear(item.id))return "查看装备";
         if(item.id==ItemId.Herb) return "使用药草（2）";
         if(item.id==ItemId.Fish) return "食用鱼（1）";
         if(item.id==ItemId.Potion)return "使用治疗药剂（1）";
@@ -151,6 +166,7 @@ public partial class WorldGame
 
     void ApplyItem(ItemDefinition item)
     {
+        if(IsGear(item.id)){OpenEquipment(item.id);return;}
         if(IsTool(item.id)){OpenCrafting(item.id);return;}
         if(IsWeapon(item))
         {
@@ -165,25 +181,15 @@ public partial class WorldGame
             data.weapon=index;
             Tell("已装备 "+item.name);
         }
-        else if(item.id==ItemId.Armor)
-        {
-            if(!TrySpend(ItemRecipe(item.id)))return;
-            data.armor++;Tell("护甲强化 +"+data.armor);
-        }
-        else if(item.id==ItemId.Charm)
-        {
-            if(!TrySpend(ItemRecipe(item.id)))return;
-            data.accessory++;Tell("饰品强化 +"+data.accessory);
-        }
         else if(item.id==ItemId.Herb || item.id==ItemId.Fish || item.id==ItemId.Potion || item.id==ItemId.BoarMeat)
         {
-            if(health>=100){Tell("生命值已满");return;}
+            if(health>=MaxHealth()){Tell("生命值已满");return;}
             int cost=item.id==ItemId.Herb?2:1;
             if(ItemCount(item.id)<cost){Tell("物品数量不足");return;}
-            if(item.id==ItemId.Herb){data.herbs-=cost;health=Mathf.Min(100,health+35);}
-            else if(item.id==ItemId.Potion){data.potions--;health=Mathf.Min(100,health+60);}
-            else if(item.id==ItemId.BoarMeat){data.boarMeat--;health=Mathf.Min(100,health+25);}
-            else{data.fish-=cost;health=Mathf.Min(100,health+20);}
+            if(item.id==ItemId.Herb){data.herbs-=cost;health=Mathf.Min(MaxHealth(),health+35);}
+            else if(item.id==ItemId.Potion){data.potions--;health=Mathf.Min(MaxHealth(),health+60);}
+            else if(item.id==ItemId.BoarMeat){data.boarMeat--;health=Mathf.Min(MaxHealth(),health+25);}
+            else{data.fish-=cost;health=Mathf.Min(MaxHealth(),health+20);}
             Tell("恢复生命至 "+Mathf.CeilToInt(health));
         }
         else return;
@@ -229,9 +235,10 @@ public partial class WorldGame
         Fill(new Rect(0,248,720,1032),new Color(0,0,0,.35f));
         Fill(new Rect(20,264,680,980),PanelColor);
         GUI.Label(new Rect(42,274,410,60),"背包",inventoryTitle);
+        if(InventoryButton(new Rect(380,280,155,52),"装备栏",false)){OpenEquipment();return;}
         if(InventoryButton(new Rect(546,280,130,52),"关闭",false)){CloseInventory();return;}
         inventorySmall.normal.textColor=MutedColor;
-        GUI.Label(new Rect(44,332,630,36),"金币 "+data.gold+"    当前武器 "+weapons[data.weapon],inventorySmall);
+        GUI.Label(new Rect(44,332,630,36),"金币 "+data.gold+"    当前武器 "+EquippedWeaponName(),inventorySmall);
         inventorySmall.normal.textColor=TextColor;
 
         for(int i=0;i<CategoryNames.Length;i++)

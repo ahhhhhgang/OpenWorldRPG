@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class WorldGame
@@ -83,7 +83,7 @@ public partial class WorldGame
     int ResourceYield(string resource)
     {
         int extra=ToolLevel(ToolForResource(resource))-1;
-        if(resource=="木材")return 2+data.accessory+extra;
+        if(resource=="木材")return 2+TotalEquipmentStats().gather+extra;
         if(resource=="鱼"||resource=="铜矿"||resource=="铁矿")return 1+extra;
         return 2+extra;
     }
@@ -185,6 +185,7 @@ public partial class WorldGame
     {
         if(IsTool(item.id)){TryUpgradeTool(ItemTool(item.id));return;}
         if(item.id==ItemId.Potion){CraftPotion();return;}
+        if(IsGear(item.id)){CraftLegacyGear(item.id);return;}
         ApplyItem(item);
     }
 

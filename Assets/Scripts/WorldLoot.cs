@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class WorldGame
@@ -36,6 +36,7 @@ public partial class WorldGame
     {
         Vector3 pos=enemy.obj.transform.position;
         AddGroundLoot(SignatureLoot(enemy.kind),enemy.boss?3:lootRandom.Next(1,3),pos,enemy.region);
+        if(enemy.boss||lootRandom.NextDouble()<.15)AddGroundLoot(RollEquipmentDrop(enemy.region,enemy.boss),1,pos+new Vector3(-.65f,0,.45f),enemy.region);
         if(enemy.boss||lootRandom.NextDouble()<.35)
         {
             ItemId bonus=enemy.boss?ItemId.Potion:lootRandom.Next(2)==0?ItemId.Herb:ItemId.Stone;
@@ -114,6 +115,7 @@ public partial class WorldGame
 
     void AddLootToInventory(ItemId item,int count)
     {
+        if(IsGear(item)){for(int i=0;i<count;i++)CreateGear(item);return;}
         switch(item)
         {
             case ItemId.SlimeGel:data.slimeGel+=count;break;

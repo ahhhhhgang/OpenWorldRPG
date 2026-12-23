@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -280,7 +280,7 @@ public partial class WorldGame
             {
                 if(e.cooldown<=0)
                 {
-                    int damage=Mathf.Max(2,Mathf.RoundToInt(stats.damage*(1+e.region*.22f))-data.armor*2);
+                    int damage=Mathf.Max(2,Mathf.RoundToInt(stats.damage*(1+e.region*.22f))-TotalEquipmentStats().defense);
                     health-=damage;
                     e.cooldown=stats.interval;
                     AddDamageText(player.position,"-"+damage,new Color(1,.42f,.3f));
@@ -341,7 +341,7 @@ public partial class WorldGame
         }
         if(best==null){if(manual)Tell("攻击范围内没有敌人");return;}
         attackTimer=weapon==2?1.05f:weapon==3?.75f:.55f;
-        int damage=(weapon==4?35:weapon==2?24:weapon==1?16:weapon==3?13:12)+data.xp/30;
+        int damage=WeaponDamage()+data.xp/30+TotalEquipmentStats().attack;
         Vector3 direction=best.obj.transform.position-player.position;direction.y=0;
         if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
         ShowWeaponEffect(weapon,player.position,best.obj.transform.position);

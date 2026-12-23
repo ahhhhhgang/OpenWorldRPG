@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,6 +12,9 @@ public partial class WorldGame : MonoBehaviour
         public int copperOre,ironOre,potions;
         public bool autoAttack;
         public int combatVersion;
+        public List<EquipmentItem> gear=new List<EquipmentItem>();
+        public int[] gearSlots=new int[12];
+        public int equipmentVersion,nextGearId=1;
         public int slimeGel,wolfPelt,boarMeat,bone,guardianShard,crabShell,frostCrystal,venom;
         public float x, z;
     }
@@ -78,6 +81,7 @@ public partial class WorldGame : MonoBehaviour
             try { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString("world-save-v1")) ?? new SaveData(); } catch { data = new SaveData(); }
         NormalizeTools();
         NormalizeCombat();
+        NormalizeEquipment();
         uiFont=Resources.Load<Font>("NotoSansSC");
         if(uiFont==null) Debug.LogError("Embedded Chinese font was not loaded.");
         colorBlock=new MaterialPropertyBlock();
@@ -176,7 +180,7 @@ public partial class WorldGame : MonoBehaviour
         {
             CancelMovement();
             Vector3 direction=Quaternion.Euler(0,45,0)*new Vector3(keyboard.x,0,keyboard.y);
-            Vector3 next=player.position+Vector3.ClampMagnitude(direction,1)*5*dt;
+            Vector3 next=player.position+Vector3.ClampMagnitude(direction,1)*MoveSpeed()*dt;
             if(SegmentClear(player.position,next))player.position=next;
             player.rotation=Quaternion.LookRotation(direction);
             return;
@@ -192,7 +196,7 @@ public partial class WorldGame : MonoBehaviour
             if(waypointIndex>=waypoints.Count)FinishPath();
             return;
         }
-        Vector3 nextPosition=Vector3.MoveTowards(player.position,waypoint,5*dt);
+        Vector3 nextPosition=Vector3.MoveTowards(player.position,waypoint,MoveSpeed()*dt);
         if(!SegmentClear(player.position,nextPosition))
         {
             if(TryPlanPath(player.position,destination,out var replacement))SetPath(replacement,destination);
@@ -356,7 +360,7 @@ public partial class WorldGame : MonoBehaviour
         UpdateCombatEffects(dt);
         if(panel==""&&health>0)UpdateLoot();
         UpdateRegionTravel();
-        if(health<=0){ClearCombatEffects();cameraInitialized=false;CancelMovement();health=100;if(underground) ToggleCave();player.position=new Vector3(0,1,0);data.gold=Mathf.Max(0,data.gold-5);Tell("你回到了营地");}
+        if(health<=0){ClearCombatEffects();cameraInitialized=false;CancelMovement();health=MaxHealth();if(underground) ToggleCave();player.position=new Vector3(0,1,0);data.gold=Mathf.Max(0,data.gold-5);Tell("你回到了营地");}
         if(autosave>15){Save();autosave=0;}
         UpdateCamera();
     }
@@ -429,8 +433,8 @@ public partial class WorldGame : MonoBehaviour
         DrawLootLabels();
         DrawCombatHUD();
         GUI.Box(HudRect,"");
-        GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/100   等级 "+(1+data.xp/30));
-        GUI.Label(new Rect(36,89,460,34),weapons[data.weapon]+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
+        GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+(1+data.xp/30));
+        GUI.Label(new Rect(36,89,460,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
         GUI.Label(new Rect(36,128,630,35),"木 "+data.wood+"   石 "+data.stone+"   鱼 "+data.fish+"   草 "+data.herbs+"   金 "+data.gold);
         if(GUI.Button(BagRect,"背包 / 装备")){if(panel=="") OpenInventory();else CloseInventory();}
         GUI.Box(new Rect(20,190,505,52),messageTime>0?message:"点击资源自动采集");
@@ -444,6 +448,6 @@ public partial class WorldGame : MonoBehaviour
             DrawCombatControls();
             return;
         }
-        if(panel=="制作")DrawCrafting();else DrawInventory();
+        if(panel=="制作")DrawCrafting();else if(panel=="装备")DrawEquipment();else DrawInventory();
     }
 }
