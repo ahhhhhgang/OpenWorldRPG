@@ -1,0 +1,93 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class WorldNavigationCheck
+{
+    const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
+    static object Call(WorldGame game,string name,params object[] args)
+    {
+        return typeof(WorldGame).GetMethod(name,Flags).Invoke(game,args);
+    }
+    static object Get(WorldGame game,string name)
+    {
+        return typeof(WorldGame).GetField(name,Flags).GetValue(game);
+    }
+    static void Require(bool condition,string message)
+    {
+        if(!condition)throw new Exception(message);
+    }
+    public static void Run()
+    {
+        WorldVisualSetup.Prepare();
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var game=new GameObject("Navigation check").AddComponent<WorldGame>();
+        Call(game,"Start");
+        var save=new WorldGame.SaveData();
+        typeof(WorldGame).GetField("data",Flags).SetValue(game,save);
+        var player=(Transform)Get(game,"player");
+        Vector3 from=FindWalkable(game,new Vector3(-1,1,7));
+        Vector3 to=FindWalkable(game,new Vector3(15,1,7));
+        Require(!(bool)Call(game,"SegmentClear",from,to),"Expected lake to block direct movement.");
+        object[] args={from,to,null};
+        Require((bool)Call(game,"TryPlanPath",args),"A* route around first lake was not found.");
+        var path=(List<Vector3>)args[2];
+        Require(path.Count>1,"Expected more than one waypoint around the lake.");
+        var previous=from;
+        foreach(var point in path){Require((bool)Call(game,"SegmentClear",previous,point),"Path segment crosses an obstacle.");previous=point;}
+        Require(Vector3.Distance(previous,to)<.05f,"Path did not end at the requested position.");
+        Require(!(bool)Call(game,"Allowed",new Vector3(55,1,0)),"Locked forest was incorrectly accessible.");
+        Require((bool)Call(game,"Allowed",new Vector3(-43,1,0)),"Expanded meadow unavailable.");
+
+        player.position=new Vector3(0,1,0);
+        Call(game,"ApproachWorkbench");
+        Require((bool)Get(game,"movingToTarget"),"Workbench should be reachable from camp.");
+        var stationPath=(List<Vector3>)Get(game,"waypoints");
+        Require(stationPath.Count>0,"Workbench route missing.");
+        player.position=stationPath[stationPath.Count-1];
+        Call(game,"FinishPath");
+        Require((string)Get(game,"panel")=="制作","Workbench arrival did not open crafting.");
+        Call(game,"CloseInventory");
+        player.position=new Vector3(0,1,0);
+        object tree=null;
+        foreach(var node in (IEnumerable)Get(game,"nodes"))
+        {
+            var type=node.GetType();
+            if((string)type.GetField("type").GetValue(node)=="木材" &&
+                Vector3.Distance((Vector3)type.GetField("position").GetValue(node),new Vector3(-3,0,5))<.05f){tree=node;break;}
+        }
+        Require(tree!=null,"Starting tree was not generated.");
+        Call(game,"BeginGather",tree);
+        Require((bool)Get(game,"movingToTarget"),"Resource tap should start navigation.");
+        var gatherPath=(List<Vector3>)Get(game,"waypoints");
+        Require(gatherPath.Count>0,"Gather path missing.");
+        previous=player.position;
+        foreach(var point in gatherPath){Require((bool)Call(game,"SegmentClear",previous,point),"Gather path crosses an obstacle.");previous=point;}
+        player.position=previous;
+        Call(game,"FinishPath");
+        Require((bool)Get(game,"gathering"),"Arrival did not start gathering.");
+        float duration=(float)Get(game,"gatherDuration");
+        Call(game,"TickGather",duration+.1f);
+        Require(save.wood==2,"Gathering did not award expected wood.");
+        Require(!((GameObject)tree.GetType().GetField("obj").GetValue(tree)).activeSelf,"Harvested node remained active.");
+        Require(!(bool)Get(game,"gathering"),"Gather state did not complete.");
+        Debug.Log("NAVIGATION CHECK PASSED: lake route, blocked gate, expanded map, gather route and wood reward.");
+    }
+
+    static Vector3 FindWalkable(WorldGame game,Vector3 point)
+    {
+        if((bool)Call(game,"CanWalk",point))return point;
+        for(int r=1;r<=3;r++)
+        for(int i=0;i<12;i++)
+        {
+            float angle=i*Mathf.PI*2/12;
+            var p=point+new Vector3(Mathf.Cos(angle)*r,0,Mathf.Sin(angle)*r);
+            if((bool)Call(game,"CanWalk",p))return p;
+        }
+        throw new Exception("No walkable test point near "+point);
+    }
+}
+

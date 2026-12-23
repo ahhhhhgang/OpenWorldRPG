@@ -1,0 +1,78 @@
+﻿{
+    "version":  "2.0.0",
+    "tasks":  [
+                  {
+                      "label":  "打开团结引擎",
+                      "type":  "process",
+                      "command":  "D:\\Tuanjie\\Editor\\2022.3.62t20\\Editor\\Tuanjie.exe",
+                      "args":  [
+                                   "-projectPath",
+                                   "${workspaceFolder}"
+                               ],
+                      "problemMatcher":  [
+
+                                         ]
+                  },
+                  {
+                      "label":  "批处理编译检查",
+                      "type":  "process",
+                      "command":  "D:\\Tuanjie\\Editor\\2022.3.62t20\\Editor\\Tuanjie.exe",
+                      "args":  [
+                                   "-batchmode",
+                                   "-nographics",
+                                   "-quit",
+                                   "-projectPath",
+                                   "${workspaceFolder}",
+                                   "-logFile",
+                                   "${workspaceFolder}/compile.log"
+                               ],
+                      "problemMatcher":  [
+
+                                         ]
+                  },
+                  {
+                      "label":  "构建 Android APK",
+                      "problemMatcher":  [
+
+                                         ],
+                      "command":  "D:\\Tuanjie\\Editor\\2022.3.62t20\\Editor\\Tuanjie.exe",
+                      "args":  [
+                                   "-batchmode",
+                                   "-nographics",
+                                   "-quit",
+                                   "-projectPath",
+                                   "${workspaceFolder}",
+                                   "-buildTarget",
+                                   "Android",
+                                   "-executeMethod",
+                                   "GameSetup.BuildAndroid",
+                                   "-logFile",
+                                   "${workspaceFolder}/android-build.log"
+                               ],
+                      "type":  "process"
+                  },
+                  {
+                      "label":  "构建微信小游戏",
+                      "problemMatcher":  [
+
+                                         ],
+                      "command":  "D:\\Tuanjie\\Editor\\2022.3.62t20\\Editor\\Tuanjie.exe",
+                      "args":  [
+                                   "-batchmode",
+                                   "-nographics",
+                                   "-quit",
+                                   "-projectPath",
+                                   "${workspaceFolder}",
+                                   "-buildTarget",
+                                   "MiniGame",
+                                   "-minigamesubplatform",
+                                   "weixin",
+                                   "-executeMethod",
+                                   "WeChatBuild.Export",
+                                   "-logFile",
+                                   "${workspaceFolder}/wechat-build.log"
+                               ],
+                      "type":  "process"
+                  }
+              ]
+}
