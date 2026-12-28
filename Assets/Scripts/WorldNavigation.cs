@@ -340,7 +340,10 @@ public partial class WorldGame
         int count=ResourceYield(node.type);
         switch(node.type)
         {
-            case "木材":data.wood+=count;break;
+            case "木材":
+                data.wood+=count;
+                data.questWood+=count;
+                break;
             case "矿石":data.stone+=count;break;
             case "铜矿":data.copperOre+=count;break;
             case "铁矿":data.ironOre+=count;break;

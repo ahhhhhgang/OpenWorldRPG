@@ -18,6 +18,7 @@ public partial class WorldGame : MonoBehaviour
         public int equipmentVersion,nextGearId=1;
         public int slimeGel,wolfPelt,boarMeat,bone,guardianShard,crabShell,frostCrystal,venom;
         public int openedChests,defeatedBosses;
+        public int claimedQuests,trackedGoal,questWood,questKills;
         public float x, z;
     }
     class Node
@@ -87,6 +88,7 @@ public partial class WorldGame : MonoBehaviour
         NormalizeCombat();
         NormalizeEquipment();
         NormalizeCharacter();
+        data.questWood=Mathf.Max(data.questWood,data.wood);
         health=MaxHealth();
         uiFont=Resources.Load<Font>("NotoSansSC");
         if(uiFont==null) Debug.LogError("Embedded Chinese font was not loaded.");
@@ -435,18 +437,21 @@ public partial class WorldGame : MonoBehaviour
         DrawCombatHUD();
         GUI.Box(HudRect,"");
         GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+CharacterLevel());
-        GUI.Label(new Rect(36,89,640,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
+        GUI.Label(new Rect(36,89,450,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
         GUI.Label(new Rect(36,128,630,35),"木 "+data.wood+"   石 "+data.stone+"   鱼 "+data.fish+"   草 "+data.herbs+"   金 "+data.gold);
         if(messageTime>0) GUI.Box(new Rect(20,190,680,52),message);
         if(panel=="")
         {
             PrepareInventoryStyles();
+            DrawQuestTracker();
+            if(panel!="") return;
             DrawWorkbenchLabel();
             DrawGatherProgress();
             DrawMinimap();
             DrawControls();
             return;
         }
-        if(panel=="制作")DrawCrafting();else if(panel=="装备")DrawEquipment();else if(panel=="角色")DrawCharacter();else DrawInventory();
+        if(panel=="任务") DrawJournal();
+        else if(panel=="制作")DrawCrafting();else if(panel=="装备")DrawEquipment();else if(panel=="角色")DrawCharacter();else DrawInventory();
     }
 }

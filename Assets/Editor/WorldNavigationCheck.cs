@@ -72,6 +72,7 @@ public static class WorldNavigationCheck
         float duration=(float)Get(game,"gatherDuration");
         Call(game,"TickGather",duration+.1f);
         Require(save.wood==2,"Gathering did not award expected wood.");
+        Require(save.questWood==2,"Wood collection did not advance the quest.");
         Require(!((GameObject)tree.GetType().GetField("obj").GetValue(tree)).activeSelf,"Harvested node remained active.");
         Require(!(bool)Get(game,"gathering"),"Gather state did not complete.");
         Debug.Log("NAVIGATION CHECK PASSED: lake route, blocked gate, expanded map, gather route and wood reward.");

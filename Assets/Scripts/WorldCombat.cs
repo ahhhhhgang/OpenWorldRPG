@@ -335,6 +335,7 @@ public partial class WorldGame
     {
         if(!enemy.obj.activeSelf)return;
         enemy.obj.SetActive(false);
+        if(!enemy.boss) data.questKills++;
         if(enemy.special!=null)
         {
             ClearWarning(enemy.special);

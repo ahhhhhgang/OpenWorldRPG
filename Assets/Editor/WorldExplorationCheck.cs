@@ -66,11 +66,43 @@ public static class WorldExplorationCheck
         Call(game,"UpdateLoot");
         Require(((ICollection)Get(game,"groundLoot")).Count<count,"Monster loot could not be collected.");
         CheckTreasures(game,save,player);
+        CheckQuests(game);
         Debug.Log("EXPLORATION CHECK PASSED: four biomes, locked/unlocked travel, boat, monster drops, pickup and meat.");
         WorldCombatCheck.Run();
     }
 
     static object Field(object obj,string name)=>obj.GetType().GetField(name).GetValue(obj);
+
+    static void CheckQuests(WorldGame game)
+    {
+        var field=typeof(WorldGame).GetField("data",Flags);
+        var save=(WorldGame.SaveData)field.GetValue(game);
+        Require(save.questKills==1,"Duplicate kills or bosses counted as regular monsters.");
+        save.questWood=6;
+        save.pickLevel=2;
+        save.questKills=10;
+        save.trackedGoal=5;
+        int gold=save.gold;
+        int xp=save.xp;
+        int potions=save.potions;
+        Call(game,"ClaimQuest",1);
+        Require(save.gold==gold,"Locked quest paid out.");
+        Require((int)Call(game,"TrackedQuest")==5,"Side quest tracking failed.");
+        Call(game,"ClaimQuest",5);
+        Require(save.gold==gold+35 && save.xp==xp+15 && save.potions==potions+1,"Side reward failed.");
+        save=JsonUtility.FromJson<WorldGame.SaveData>(JsonUtility.ToJson(save));
+        field.SetValue(game,save);
+        Call(game,"ClaimQuest",5);
+        Require(save.gold==gold+35 && (int)Call(game,"TrackedQuest")==0,"Duplicate claim after reload.");
+        for(int i=0;i<10;i++)
+        {
+            if(i==5) continue;
+            Require((bool)Call(game,"Ready",i),"Missing progress for quest "+i);
+            Call(game,"ClaimQuest",i);
+        }
+        Require((int)Call(game,"TrackedQuest")==-1,"Completed quests still tracked.");
+        Debug.Log("QUEST CHECK PASSED: story gates, parallel goals, reward persistence and tracking.");
+    }
 
     static void CheckTreasures(WorldGame game,WorldGame.SaveData save,Transform player)
     {
