@@ -296,9 +296,13 @@ public partial class WorldGame
             bool active=slot==equipmentSelection;
             Fill(card,active?SelectedColor:CardColor);
             if(active)Fill(new Rect(card.x,card.y,4,card.height),AccentColor);
-            GUI.Label(new Rect(card.x+10,card.y+2,185,30),SlotNames[i],inventorySmall);
+            var equipped=EquippedGear(slot);
+            if(equipped!=null) DrawItemIcon(new Rect(card.x+7,card.y+9,54,54),(ItemId)equipped.item);
+            else if(slot==GearSlot.MainHand && data.weapon>=0)
+                DrawItemIcon(new Rect(card.x+7,card.y+9,54,54),(ItemId)((int)ItemId.Sword+data.weapon));
+            GUI.Label(new Rect(card.x+64,card.y+2,139,30),SlotNames[i],inventorySmall);
             inventorySmall.normal.textColor=SlotItemName(slot)=="未穿戴"?MutedColor:AccentColor;
-            GUI.Label(new Rect(card.x+10,card.y+32,185,38),SlotItemName(slot),inventorySmall);
+            GUI.Label(new Rect(card.x+64,card.y+32,139,38),SlotItemName(slot),inventorySmall);
             inventorySmall.normal.textColor=TextColor;
             if(GUI.Button(card,GUIContent.none,GUIStyle.none)){equipmentSelection=slot;equipmentPage=0;}
         }
@@ -315,6 +319,8 @@ public partial class WorldGame
         {
             var item=FindItem((ItemId)((int)ItemId.Sword+i));
             Rect rect=new Rect(58+(i%2)*307,799+(i/2)*63,297,55);
+            DrawItemIcon(new Rect(rect.x,rect.y+2,51,51),item.id);
+            rect.xMin+=55;
             if(InventoryButton(rect,item.name+" "+ItemStatus(item),selectedWeaponIndex==i))selectedWeaponIndex=i;
         }
         var selected=FindItem((ItemId)((int)ItemId.Sword+selectedWeaponIndex));
@@ -339,7 +345,8 @@ public partial class WorldGame
             bool worn=EquippedGear(equipmentSelection)==item;
             Rect row=new Rect(58,800+i*58,594,52);
             Fill(row,worn?SelectedColor:PanelColor);
-            GUI.Label(new Rect(row.x+8,row.y,410,52),FindItem((ItemId)item.item).name+(item.upgrade>0?" +"+item.upgrade:"")+"  "+AttributesText(GearAttributes(item)),inventorySmall);
+            DrawItemIcon(new Rect(row.x+4,row.y+3,46,46),(ItemId)item.item);
+            GUI.Label(new Rect(row.x+54,row.y,364,52),FindItem((ItemId)item.item).name+(item.upgrade>0?" +"+item.upgrade:"")+"  "+AttributesText(GearAttributes(item)),inventorySmall);
             if(InventoryButton(new Rect(row.x+423,row.y+3,167,46),worn?"已穿戴":"穿戴",worn))WearGear(item.id,equipmentSelection);
         }
         if(candidates.Count==0)GUI.Label(new Rect(58,805,594,65),"背包暂无此部位装备",inventoryText);
@@ -355,8 +362,9 @@ public partial class WorldGame
             if(spec.treasureOnly||!FitsSlot(spec,equipmentSelection))continue;
             Rect rect=new Rect(58+column*303,1030,294,92);
             Fill(rect,CanAfford(spec.cost)?SelectedColor:PanelColor);
-            GUI.Label(new Rect(rect.x+5,rect.y+2,284,40),"制作 "+FindItem(spec.item).name,inventoryCenter);
-            GUI.Label(new Rect(rect.x+10,rect.y+45,274,38),CostText(spec.cost),inventorySmall);
+            DrawItemIcon(new Rect(rect.x+10,rect.y+3,40,40),spec.item);
+            GUI.Label(new Rect(rect.x+53,rect.y+2,238,40),"制作 "+FindItem(spec.item).name,inventoryCenter);
+            DrawIngredients(rect.x+12,rect.y+50,spec.cost);
             if(GUI.Button(rect,GUIContent.none,GUIStyle.none))CraftGear(spec.item,equipmentSelection);
             column++;
         }

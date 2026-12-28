@@ -91,6 +91,7 @@ public partial class WorldGame : MonoBehaviour
     {
         if (PlayerPrefs.HasKey("world-save-v1"))
             try { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString("world-save-v1")) ?? new SaveData(); } catch { data = new SaveData(); }
+        LoadItemArt();
         NormalizeTools();
         NormalizeCombat();
         NormalizeEquipment();
@@ -493,16 +494,17 @@ public partial class WorldGame : MonoBehaviour
             GUI.skin.box.font=uiFont;
         }
         GUI.skin.label.fontSize=24; GUI.skin.button.fontSize=26; GUI.skin.box.fontSize=25;
+        PrepareInventoryStyles();
         DrawLootLabels();
         DrawCombatHUD();
         GUI.Box(HudRect,"");
         GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+CharacterLevel());
-        GUI.Label(new Rect(36,89,450,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
-        GUI.Label(new Rect(36,128,630,35),"木 "+data.wood+"   石 "+data.stone+"   鱼 "+data.fish+"   草 "+data.herbs+"   金 "+data.gold);
+        if(data.weapon>=0) DrawItemIcon(new Rect(36,84,36,36),(ItemId)((int)ItemId.Sword+data.weapon));
+        GUI.Label(new Rect(data.weapon>=0?76:36,89,410,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
+        DrawStock(new Rect(36,126,650,42),HudItems);
         if(messageTime>0) GUI.Box(new Rect(20,190,680,52),message);
         if(panel=="")
         {
-            PrepareInventoryStyles();
             DrawQuestTracker();
             if(panel!="") return;
             DrawWorkbenchLabel();

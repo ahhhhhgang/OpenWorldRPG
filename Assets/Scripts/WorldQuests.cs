@@ -144,7 +144,13 @@ public partial class WorldGame
             Fill(new Rect(40,y,640,162),i==tracked?SelectedColor:CardColor);
             GUI.Label(new Rect(56,y+4,435,42),Objective(i),inventoryText);
             GUI.Label(new Rect(56,y+46,430,66),quest.hint,inventorySmall);
-            GUI.Label(new Rect(56,y+108,435,40),RewardText(quest),inventorySmall);
+            DrawItemIcon(new Rect(56,y+110,36,36),ItemId.Gold);
+            GUI.Label(new Rect(96,y+108,245,40),"+"+quest.gold+"   经验+"+quest.xp,inventorySmall);
+            if(quest.potions>0)
+            {
+                DrawItemIcon(new Rect(344,y+110,36,36),ItemId.Potion);
+                GUI.Label(new Rect(384,y+108,105,40),"+"+quest.potions,inventorySmall);
+            }
             float progress=Mathf.Clamp01((float)QuestProgress(quest.goal)/quest.target);
             Fill(new Rect(40,y+157,640*progress,5),AccentColor);
             Rect button=new Rect(500,y+44,162,72);

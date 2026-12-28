@@ -12,70 +12,70 @@ public partial class WorldGame
         public readonly ItemId id;
         public readonly ItemCategory category;
         public readonly string name;
-        public readonly string symbol;
+
         public readonly Color color;
         public readonly string description;
 
-        public ItemDefinition(ItemId id, ItemCategory category, string name, string symbol, Color color, string description)
+        public ItemDefinition(ItemId id, ItemCategory category, string name, Color color, string description)
         {
             this.id=id; this.category=category; this.name=name;
-            this.symbol=symbol; this.color=color; this.description=description;
+            this.color=color; this.description=description;
         }
     }
 
     static readonly string[] CategoryNames = { "全部", "材料", "消耗品", "武器", "装备", "饰品", "货币", "工具" };
     static readonly ItemDefinition[] Items =
     {
-        new ItemDefinition(ItemId.Wood,ItemCategory.Materials,"木材","木",new Color(.65f,.39f,.20f),"砍伐树木获得，可用于制作武器和饰品。"),
-        new ItemDefinition(ItemId.Stone,ItemCategory.Materials,"矿石","石",new Color(.50f,.60f,.68f),"开采岩石获得，可用于制作武器和强化护甲。"),
-        new ItemDefinition(ItemId.Herb,ItemCategory.Consumables,"药草","草",new Color(.36f,.69f,.29f),"采集草丛获得，可恢复生命，也可用于制作饰品。"),
-        new ItemDefinition(ItemId.Fish,ItemCategory.Consumables,"鱼","鱼",new Color(.24f,.64f,.82f),"在水边捕捞获得，食用后恢复生命。"),
-        new ItemDefinition(ItemId.Gold,ItemCategory.Currency,"金币","金",new Color(.88f,.67f,.25f),"击败怪物获得的货币，可用于后续交易。"),
-        new ItemDefinition(ItemId.Sword,ItemCategory.Weapons,"短剑","剑",new Color(.66f,.72f,.78f),"初始武器，攻守均衡。"),
-        new ItemDefinition(ItemId.Spear,ItemCategory.Weapons,"长枪","枪",new Color(.39f,.64f,.70f),"攻击距离较远，适合保持距离作战。"),
-        new ItemDefinition(ItemId.Hammer,ItemCategory.Weapons,"战锤","锤",new Color(.66f,.42f,.27f),"攻击速度较慢，单次伤害较高。"),
-        new ItemDefinition(ItemId.Bow,ItemCategory.Weapons,"弓","弓",new Color(.65f,.58f,.33f),"远程武器，可以攻击较远的敌人。"),
-        new ItemDefinition(ItemId.IronSword,ItemCategory.Weapons,"铁剑","剑",new Color(.71f,.78f,.84f),"用铁矿制作，攻击力高于初始武器。"),
-        new ItemDefinition(ItemId.Armor,ItemCategory.Equipment,"护甲","甲",new Color(.47f,.56f,.67f),"强化后减少受到的伤害，每级减少 2 点。"),
-        new ItemDefinition(ItemId.Charm,ItemCategory.Accessories,"采集饰品","饰",new Color(.62f,.44f,.73f),"强化后提高每次砍伐获得的木材数量。"),
-        new ItemDefinition(ItemId.Copper,ItemCategory.Materials,"铜矿","铜",new Color(.72f,.41f,.22f),"使用石质镐开采，可制作铜质工具。"),
-        new ItemDefinition(ItemId.Iron,ItemCategory.Materials,"铁矿","铁",new Color(.45f,.49f,.58f),"使用铜质镐开采，可制作铁质工具与铁剑。"),
-        new ItemDefinition(ItemId.Potion,ItemCategory.Consumables,"治疗药剂","药",new Color(.65f,.29f,.39f),"使用后恢复 60 点生命，消耗一瓶。"),
-        new ItemDefinition(ItemId.Axe,ItemCategory.Tools,"斧头","斧",new Color(.63f,.43f,.27f),"用于砍伐树木，升级可提高速度与产量。"),
-        new ItemDefinition(ItemId.Pickaxe,ItemCategory.Tools,"镐","镐",new Color(.53f,.63f,.68f),"用于挖矿，石质可挖铜矿，铜质可挖铁矿。"),
-        new ItemDefinition(ItemId.Sickle,ItemCategory.Tools,"镰刀","镰",new Color(.46f,.66f,.37f),"用于采摘草丛，升级可提高速度与产量。"),
-        new ItemDefinition(ItemId.Rod,ItemCategory.Tools,"鱼竿","竿",new Color(.35f,.62f,.75f),"用于捕捞鱼群，升级可提高速度与产量。"),
-        new ItemDefinition(ItemId.SlimeGel,ItemCategory.Materials,"凝胶","胶",new Color(.48f,.78f,.28f),"史莱姆掉落的黏性材料。"),
-        new ItemDefinition(ItemId.WolfPelt,ItemCategory.Materials,"狼皮","皮",new Color(.56f,.58f,.65f),"击败野狼获得的兽皮。"),
-        new ItemDefinition(ItemId.BoarMeat,ItemCategory.Consumables,"野猪肉","肉",new Color(.75f,.38f,.30f),"食用后恢复25点生命。"),
-        new ItemDefinition(ItemId.Bone,ItemCategory.Materials,"骨片","骨",new Color(.91f,.85f,.69f),"骷髅掉落的骨质材料。"),
-        new ItemDefinition(ItemId.GuardianShard,ItemCategory.Materials,"守卫碎片","碎",new Color(.89f,.43f,.21f),"击败区域守卫获得的稀有材料。"),
-        new ItemDefinition(ItemId.CrabShell,ItemCategory.Materials,"蟹壳","壳",new Color(.88f,.35f,.22f),"海蟹掉落的坚硬外壳。"),
-        new ItemDefinition(ItemId.FrostCrystal,ItemCategory.Materials,"冰晶","冰",new Color(.58f,.87f,.98f),"雪狼掉落的冰元素材料。"),
-        new ItemDefinition(ItemId.Venom,ItemCategory.Materials,"蝎毒","毒",new Color(.56f,.35f,.68f),"沙蝎掉落的特殊材料。"),
-        new ItemDefinition(ItemId.WoodShield,ItemCategory.Equipment,"木盾","木",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.IronShield,ItemCategory.Equipment,"铁盾","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.LeatherHelmet,ItemCategory.Equipment,"皮盔","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.IronHelmet,ItemCategory.Equipment,"铁盔","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.IronArmor,ItemCategory.Equipment,"铁胸甲","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.LeatherLegs,ItemCategory.Equipment,"皮护腿","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.IronLegs,ItemCategory.Equipment,"铁护腿","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.LeatherGloves,ItemCategory.Equipment,"皮手套","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.IronGloves,ItemCategory.Equipment,"铁手套","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.LeatherBoots,ItemCategory.Equipment,"皮靴","皮",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.IronBoots,ItemCategory.Equipment,"铁靴","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.BoneNecklace,ItemCategory.Accessories,"骨项链","骨",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.CrystalNecklace,ItemCategory.Accessories,"晶石项链","晶",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.CopperRing,ItemCategory.Accessories,"铜戒指","铜",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.IronRing,ItemCategory.Accessories,"铁戒指","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.GuardianCharm,ItemCategory.Accessories,"守卫饰品","守",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.DawnBand,ItemCategory.Accessories,"晨露戒指","晨",new Color(.87f,.51f,.16f),"草原宝箱专属装备。"),
-        new ItemDefinition(ItemId.ThornGuard,ItemCategory.Equipment,"荆棘盾","荆",new Color(.18f,.57f,.35f),"森林宝箱专属装备。"),
-        new ItemDefinition(ItemId.TideBoots,ItemCategory.Equipment,"潮汐靴","潮",new Color(.09f,.51f,.72f),"海岸宝箱专属装备。"),
-        new ItemDefinition(ItemId.AmberCharm,ItemCategory.Accessories,"琥珀护符","琥",new Color(.85f,.43f,.12f),"平原宝箱专属装备。"),
-        new ItemDefinition(ItemId.FrostCrown,ItemCategory.Equipment,"霜冠","霜",new Color(.25f,.62f,.86f),"雪地王冠宝箱专属装备。"),
-        new ItemDefinition(ItemId.EmberGrips,ItemCategory.Equipment,"赤焰手套","赤",new Color(.87f,.22f,.09f),"沙漠王冠宝箱专属装备。"),
-        new ItemDefinition(ItemId.AbyssMail,ItemCategory.Equipment,"龙鳞甲","龙",new Color(.37f,.29f,.71f),"海洋王冠宝箱专属装备。")
+        new ItemDefinition(ItemId.Wood,ItemCategory.Materials,"木材",new Color(.65f,.39f,.20f),"砍伐树木获得，可用于制作武器和饰品。"),
+        new ItemDefinition(ItemId.Stone,ItemCategory.Materials,"矿石",new Color(.50f,.60f,.68f),"开采岩石获得，可用于制作武器和强化护甲。"),
+        new ItemDefinition(ItemId.Herb,ItemCategory.Consumables,"药草",new Color(.36f,.69f,.29f),"采集草丛获得，可恢复生命，也可用于制作饰品。"),
+        new ItemDefinition(ItemId.Fish,ItemCategory.Consumables,"鱼",new Color(.24f,.64f,.82f),"在水边捕捞获得，食用后恢复生命。"),
+        new ItemDefinition(ItemId.Gold,ItemCategory.Currency,"金币",new Color(.88f,.67f,.25f),"击败怪物获得的货币，可用于后续交易。"),
+        new ItemDefinition(ItemId.Sword,ItemCategory.Weapons,"短剑",new Color(.66f,.72f,.78f),"初始武器，攻守均衡。"),
+        new ItemDefinition(ItemId.Spear,ItemCategory.Weapons,"长枪",new Color(.39f,.64f,.70f),"攻击距离较远，适合保持距离作战。"),
+        new ItemDefinition(ItemId.Hammer,ItemCategory.Weapons,"战锤",new Color(.66f,.42f,.27f),"攻击速度较慢，单次伤害较高。"),
+        new ItemDefinition(ItemId.Bow,ItemCategory.Weapons,"弓",new Color(.65f,.58f,.33f),"远程武器，可以攻击较远的敌人。"),
+        new ItemDefinition(ItemId.IronSword,ItemCategory.Weapons,"铁剑",new Color(.71f,.78f,.84f),"用铁矿制作，攻击力高于初始武器。"),
+        new ItemDefinition(ItemId.Armor,ItemCategory.Equipment,"护甲",new Color(.47f,.56f,.67f),"强化后减少受到的伤害，每级减少 2 点。"),
+        new ItemDefinition(ItemId.Charm,ItemCategory.Accessories,"采集饰品",new Color(.62f,.44f,.73f),"强化后提高每次砍伐获得的木材数量。"),
+        new ItemDefinition(ItemId.Copper,ItemCategory.Materials,"铜矿",new Color(.72f,.41f,.22f),"使用石质镐开采，可制作铜质工具。"),
+        new ItemDefinition(ItemId.Iron,ItemCategory.Materials,"铁矿",new Color(.45f,.49f,.58f),"使用铜质镐开采，可制作铁质工具与铁剑。"),
+        new ItemDefinition(ItemId.Potion,ItemCategory.Consumables,"治疗药剂",new Color(.65f,.29f,.39f),"使用后恢复 60 点生命，消耗一瓶。"),
+        new ItemDefinition(ItemId.Axe,ItemCategory.Tools,"斧头",new Color(.63f,.43f,.27f),"用于砍伐树木，升级可提高速度与产量。"),
+        new ItemDefinition(ItemId.Pickaxe,ItemCategory.Tools,"镐",new Color(.53f,.63f,.68f),"用于挖矿，石质可挖铜矿，铜质可挖铁矿。"),
+        new ItemDefinition(ItemId.Sickle,ItemCategory.Tools,"镰刀",new Color(.46f,.66f,.37f),"用于采摘草丛，升级可提高速度与产量。"),
+        new ItemDefinition(ItemId.Rod,ItemCategory.Tools,"鱼竿",new Color(.35f,.62f,.75f),"用于捕捞鱼群，升级可提高速度与产量。"),
+        new ItemDefinition(ItemId.SlimeGel,ItemCategory.Materials,"凝胶",new Color(.48f,.78f,.28f),"史莱姆掉落的黏性材料。"),
+        new ItemDefinition(ItemId.WolfPelt,ItemCategory.Materials,"狼皮",new Color(.56f,.58f,.65f),"击败野狼获得的兽皮。"),
+        new ItemDefinition(ItemId.BoarMeat,ItemCategory.Consumables,"野猪肉",new Color(.75f,.38f,.30f),"食用后恢复25点生命。"),
+        new ItemDefinition(ItemId.Bone,ItemCategory.Materials,"骨片",new Color(.91f,.85f,.69f),"骷髅掉落的骨质材料。"),
+        new ItemDefinition(ItemId.GuardianShard,ItemCategory.Materials,"守卫碎片",new Color(.89f,.43f,.21f),"击败区域守卫获得的稀有材料。"),
+        new ItemDefinition(ItemId.CrabShell,ItemCategory.Materials,"蟹壳",new Color(.88f,.35f,.22f),"海蟹掉落的坚硬外壳。"),
+        new ItemDefinition(ItemId.FrostCrystal,ItemCategory.Materials,"冰晶",new Color(.58f,.87f,.98f),"雪狼掉落的冰元素材料。"),
+        new ItemDefinition(ItemId.Venom,ItemCategory.Materials,"蝎毒",new Color(.56f,.35f,.68f),"沙蝎掉落的特殊材料。"),
+        new ItemDefinition(ItemId.WoodShield,ItemCategory.Equipment,"木盾",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronShield,ItemCategory.Equipment,"铁盾",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherHelmet,ItemCategory.Equipment,"皮盔",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronHelmet,ItemCategory.Equipment,"铁盔",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronArmor,ItemCategory.Equipment,"铁胸甲",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherLegs,ItemCategory.Equipment,"皮护腿",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronLegs,ItemCategory.Equipment,"铁护腿",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherGloves,ItemCategory.Equipment,"皮手套",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronGloves,ItemCategory.Equipment,"铁手套",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.LeatherBoots,ItemCategory.Equipment,"皮靴",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronBoots,ItemCategory.Equipment,"铁靴",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.BoneNecklace,ItemCategory.Accessories,"骨项链",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.CrystalNecklace,ItemCategory.Accessories,"晶石项链",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.CopperRing,ItemCategory.Accessories,"铜戒指",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.IronRing,ItemCategory.Accessories,"铁戒指",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.GuardianCharm,ItemCategory.Accessories,"守卫饰品",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.DawnBand,ItemCategory.Accessories,"晨露戒指",new Color(.87f,.51f,.16f),"草原宝箱专属装备。"),
+        new ItemDefinition(ItemId.ThornGuard,ItemCategory.Equipment,"荆棘盾",new Color(.18f,.57f,.35f),"森林宝箱专属装备。"),
+        new ItemDefinition(ItemId.TideBoots,ItemCategory.Equipment,"潮汐靴",new Color(.09f,.51f,.72f),"海岸宝箱专属装备。"),
+        new ItemDefinition(ItemId.AmberCharm,ItemCategory.Accessories,"琥珀护符",new Color(.85f,.43f,.12f),"平原宝箱专属装备。"),
+        new ItemDefinition(ItemId.FrostCrown,ItemCategory.Equipment,"霜冠",new Color(.25f,.62f,.86f),"雪地王冠宝箱专属装备。"),
+        new ItemDefinition(ItemId.EmberGrips,ItemCategory.Equipment,"赤焰手套",new Color(.87f,.22f,.09f),"沙漠王冠宝箱专属装备。"),
+        new ItemDefinition(ItemId.AbyssMail,ItemCategory.Equipment,"龙鳞甲",new Color(.37f,.29f,.71f),"海洋王冠宝箱专属装备。")
     };
 
     ItemCategory inventoryCategory;
@@ -289,8 +289,7 @@ public partial class WorldGame
             bool active=selected!=null && selected.id==item.id;
             Fill(card,active?SelectedColor:CardColor);
             if(active) Fill(new Rect(card.x,card.y,4,card.height),AccentColor);
-            Fill(new Rect(card.x+10,card.y+12,58,58),item.color);
-            GUI.Label(new Rect(card.x+10,card.y+12,58,58),item.symbol,inventoryCenter);
+            DrawItemIcon(new Rect(card.x+8,card.y+10,62,62),item.id);
             GUI.Label(new Rect(card.x+76,card.y+7,124,38),item.name,inventorySmall);
             inventorySmall.normal.textColor=ItemCount(item.id)>0?AccentColor:MutedColor;
             GUI.Label(new Rect(card.x+76,card.y+42,124,32),ItemStatus(item),inventorySmall);
@@ -305,8 +304,7 @@ public partial class WorldGame
             GUI.Label(new Rect(62,880,596,80),"此分类暂无物品",inventoryText);
             return;
         }
-        Fill(new Rect(62,881,76,76),selected.color);
-        GUI.Label(new Rect(62,881,76,76),selected.symbol,inventoryTitle);
+        DrawItemIcon(new Rect(58,876,86,86),selected.id);
         GUI.Label(new Rect(154,878,494,48),selected.name,inventoryTitle);
         inventorySmall.normal.textColor=AccentColor;
         GUI.Label(new Rect(154,928,494,36),ItemStatus(selected),inventorySmall);
