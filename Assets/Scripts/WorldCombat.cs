@@ -140,7 +140,7 @@ public partial class WorldGame
             float distance=(region==3?3.8f:8)+(float)spawnRandom.NextDouble()*(region==3?5:9);
             return player.position+new Vector3(Mathf.Cos(angle)*distance,-player.position.y,Mathf.Sin(angle)*distance);
         }
-        float half=region==3?11:RegionHalfSize-2;
+        float half=region==3?11:region==0?RegionHalfSize-2:86;
         Vector3 center=RegionCenters[region];
         return center+new Vector3(((float)spawnRandom.NextDouble()*2-1)*half,0,((float)spawnRandom.NextDouble()*2-1)*half);
     }

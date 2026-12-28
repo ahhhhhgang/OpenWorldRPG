@@ -19,6 +19,16 @@ public static class WorldExplorationCheck
         var save=new WorldGame.SaveData();
         typeof(WorldGame).GetField("data",Flags).SetValue(game,save);
         Call(game,"RefreshRegionGates");
+        int area=0;
+        for(int x=-220;x<=220;x+=2)
+        for(int z=-220;z<=220;z+=2)
+            if((int)Call(game,"SurfaceRegion",new Vector3(x,0,z))>=0) area+=4;
+        Debug.Log("SURFACE AREA ESTIMATE "+area);
+        Require(area>95000,"Continent did not expand.");
+        Require((int)Call(game,"SurfaceRegion",new Vector3(-161,0,14))==4,"Western trail missing.");
+        Require((int)Call(game,"SurfaceRegion",new Vector3(180,0,180))<0,"Coastline missing.");
+        Require((int)Call(game,"SurfaceRegion",new Vector3(48,0,18))!=
+                (int)Call(game,"SurfaceRegion",new Vector3(48,0,-18)),"Straight forest boundary.");
         var player=(Transform)Get(game,"player");
         player.position=new Vector3(0,1,0);
         Require((int)Call(game,"SurfaceRegion",new Vector3(-96,1,0))==4,"Plain region missing.");

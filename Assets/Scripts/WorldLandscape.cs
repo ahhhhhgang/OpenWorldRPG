@@ -60,27 +60,31 @@ public partial class WorldGame
         });
     }
 
-    void DressRegion(int region,Vector3 center)
+    void DressContinent()
     {
-        // Small, shared terrain tiles keep distant foliage out of the camera frustum.
-        if(region==7) return;
-        var random=new System.Random(700+region);
-        for(int x=-40;x<=40;x+=16)
-        for(int z=-40;z<=40;z+=16)
+        var random=new System.Random(700);
+        for(int x=-200;x<=200;x+=16)
+        for(int z=-200;z<=200;z+=16)
         {
+            Vector3 center=new Vector3(x,0,z);
+            int region=SurfaceRegion(center);
+            if(region<0 || region==7) continue;
             var tile=new GameObject("Ground cover").transform;
-            tile.position=center+new Vector3(x,0,z);
+            tile.position=center;
             bool nearLake=region==0 && InLake(tile.position,18);
-            bool roadside=RoadTile(tile.position);
+            bool roadside=RoadTile(tile.position) || center.sqrMagnitude>160*160 ||
+                SurfaceRegion(center+Vector3.right*12)!=region || SurfaceRegion(center-Vector3.right*12)!=region ||
+                SurfaceRegion(center+Vector3.forward*12)!=region || SurfaceRegion(center-Vector3.forward*12)!=region;
             string pattern=roadside?"Roadside "+region+" "+x+" "+z:nearLake?"Bank "+x+" "+z:"Meadow "+region+"-"+random.Next(4);
             Model(tile,pattern,m=>{
                 bool sand=region==6 || region==2;
                 int grass=region==5?0xb8d7ed:sand?0xffda81:region==1?0x388954:0x80bd4b;
-                for(int i=0;i<54;i++)
+                for(int i=0;i<(roadside?26:48);i++)
                 {
                     float u=(float)random.NextDouble()*15-7.5f;
                     float v=(float)random.NextDouble()*15-7.5f;
-                    if(roadside && OnRoad(tile.position+new Vector3(u,0,v))) continue;
+                    Vector3 sample=center+new Vector3(u,0,v);
+                    if(roadside && (OnRoad(sample) || SurfaceRegion(sample)!=region)) continue;
                     if(nearLake && InLake(tile.position+new Vector3(u,0,v),1.1f)) continue;
                     m.Disc(new Vector3(u,.014f,v),new Vector2(.27f+random.Next(10)*.1f,.42f),14,(1,grass));
                     if(i%2==0) continue;

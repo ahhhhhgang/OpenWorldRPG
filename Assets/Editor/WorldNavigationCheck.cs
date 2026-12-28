@@ -43,6 +43,9 @@ public static class WorldNavigationCheck
         Require((bool)Call(game,"Allowed",new Vector3(-43,1,0)),"Expanded meadow unavailable.");
 
         player.position=new Vector3(0,1,0);
+        var frontier=FindWalkable(game,new Vector3(-161,1,14));
+        object[] west={player.position,frontier,null};
+        Require((bool)Call(game,"TryPlanPath",west),"Western frontier is isolated.");
         Call(game,"ApproachWorkbench");
         Require((bool)Get(game,"movingToTarget"),"Workbench should be reachable from camp.");
         var stationPath=(List<Vector3>)Get(game,"waypoints");

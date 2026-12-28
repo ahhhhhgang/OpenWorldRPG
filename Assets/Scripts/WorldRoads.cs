@@ -3,12 +3,12 @@
 public partial class WorldGame
 {
     // One metre cells are shared by map sampling, foliage and resource placement.
-    readonly bool[,] roadCells=new bool[289,289];
+    readonly bool[,] roadCells=new bool[Span,Span];
 
     bool OnRoad(Vector3 p)
     {
-        int x=Mathf.RoundToInt(p.x)+144,z=Mathf.RoundToInt(p.z)+144;
-        return x>=0 && x<289 && z>=0 && z<289 && roadCells[x,z];
+        int x=Mathf.RoundToInt(p.x)+Extent,z=Mathf.RoundToInt(p.z)+Extent;
+        return x>=0 && x<Span && z>=0 && z<Span && roadCells[x,z];
     }
 
     bool RoadTile(Vector3 center)
@@ -37,7 +37,7 @@ public partial class WorldGame
                 points[i]=p;
                 for(int x=Mathf.FloorToInt(p.x)-2;x<=p.x+2;x++)
                 for(int z=Mathf.FloorToInt(p.z)-2;z<=p.z+2;z++)
-                    if((x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<3.3f) roadCells[x+144,z+144]=true;
+                    if((x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<3.3f) roadCells[x+Extent,z+Extent]=true;
             }
             Model(new GameObject(key).transform,key,m=>{
                 Vector3[] last=new Vector3[4],next=new Vector3[4];
@@ -67,6 +67,10 @@ public partial class WorldGame
         Road(RegionCenters[0],RegionCenters[6],4);
         Road(RegionCenters[1],RegionCenters[5],6);
         Road(RegionCenters[2],RegionCenters[5],-5);
+        Road(RegionCenters[4],new Vector3(-161,0,14),7);
+        Road(RegionCenters[6],new Vector3(16,0,-157),-6);
+        Road(RegionCenters[1],new Vector3(158,0,-14),8);
+        Road(RegionCenters[2],new Vector3(-12,0,156),-7);
         Road(new Vector3(0,0,-8),new Vector3(-10,0,-10),1);
     }
 }

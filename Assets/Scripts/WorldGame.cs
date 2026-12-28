@@ -67,7 +67,6 @@ public partial class WorldGame : MonoBehaviour
     static readonly Vector2 SecondLakeRadius = new Vector2(7.5f,5.2f);
     const float RegionHalfSize = 48;
     const float CaveX = 350;
-    GameObject forestGate, coastGate;
     float health = 100, attackTimer, messageTime, autosave;
     string message = "", panel = "";
     Vector3 destination;
@@ -368,7 +367,7 @@ public partial class WorldGame : MonoBehaviour
             for(int i=0;i<count;i++)
             {
                 var pos=offset+new Vector3(rng.Next(-46,47),0,rng.Next(-46,47));
-                if(OnRoad(pos) || pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || NearGuardianSpawn(pos) || NearTreasure(pos)) continue;
+                if(SurfaceRegion(pos)!=region || OnRoad(pos) || pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || NearGuardianSpawn(pos) || NearTreasure(pos)) continue;
                 bool overlaps=false;
                 foreach(var n in nodes)if((n.position-pos).sqrMagnitude<5){overlaps=true;break;}
                 if(overlaps)continue;
@@ -378,6 +377,7 @@ public partial class WorldGame : MonoBehaviour
             }
         }
         for(int i=0;i<12;i++) AddNode("鱼",new Vector3(-46.5f,0,53+i*7));
+        PopulateFrontier();
         CreateTreasures();
         InitializeSurfaceEnemies();
         Shape("Mine portal",PrimitiveType.Cylinder,new Vector3(-10,.08f,-10),new Vector3(3,.15f,3),new Color(.42f,.36f,.54f));

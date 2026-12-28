@@ -23,17 +23,6 @@ public partial class WorldGame
         public GameObject obj;
     }
 
-    int SurfaceRegion(Vector3 p)
-    {
-        foreach(int region in SurfaceRegions)
-        {
-            Vector3 center=RegionCenters[region];
-            if(p.x>=center.x-RegionHalfSize&&p.x<center.x+RegionHalfSize&&
-               p.z>=center.z-RegionHalfSize&&p.z<center.z+RegionHalfSize)return region;
-        }
-        return -1;
-    }
-
     bool RegionOpen(int region)
     {
         switch(region)
@@ -53,15 +42,6 @@ public partial class WorldGame
         return RegionOpen(SurfaceRegion(p))&&!InLake(p,.12f);
     }
 
-    GameObject AddRegionGate(int first,int second)
-    {
-        Vector3 a=RegionCenters[first],b=RegionCenters[second],mid=(a+b)*.5f;
-        Vector3 size=Mathf.Abs(a.x-b.x)>1?new Vector3(.45f,2,96):new Vector3(96,2,.45f);
-        var obj=Shape("Region seal "+first+"-"+second,PrimitiveType.Cube,mid+Vector3.up,size,new Color(.55f,.36f,.84f));
-        regionGates.Add(new RegionGate{first=first,second=second,obj=obj});
-        return obj;
-    }
-
     void RefreshRegionGates()
     {
         foreach(var gate in regionGates)gate.obj.SetActive(!RegionOpen(gate.first)||!RegionOpen(gate.second));
@@ -69,34 +49,24 @@ public partial class WorldGame
 
     void GenerateRegionTerrain()
     {
-        foreach(int region in SurfaceRegions)
-        {
-            Vector3 center=RegionCenters[region];
-            DressRegion(region,center);
-            Shape(RegionNames[region],PrimitiveType.Cube,center+Vector3.down*.55f,new Vector3(96,1,96),RegionColors[region],surface:region==7?2:1);
-        }
-        forestGate=AddRegionGate(0,1);
-        coastGate=AddRegionGate(0,2);
-        AddRegionGate(1,5);AddRegionGate(2,5);AddRegionGate(0,6);
-        AddRegionGate(4,7);AddRegionGate(2,7);
+        GenerateContinent();
+        DressContinent();
         RefreshRegionGates();
 
         var rng=new System.Random(617);
         for(int i=0;i<28;i++)
         {
             Vector3 p=RegionCenters[5]+new Vector3(rng.Next(-44,45),.02f,rng.Next(-44,45));
-            Shape("Snow drift",PrimitiveType.Sphere,p,new Vector3(4,.18f,2.3f),new Color(.76f,.87f,.95f));
+            if(SurfaceRegion(p)==5 && !OnRoad(p)) Shape("Snow drift",PrimitiveType.Sphere,p,new Vector3(4,.18f,2.3f),new Color(.76f,.87f,.95f));
             p=RegionCenters[6]+new Vector3(rng.Next(-44,45),.01f,rng.Next(-44,45));
-            Shape("Sand dune",PrimitiveType.Sphere,p,new Vector3(5,.15f,3),new Color(.91f,.75f,.43f));
+            if(SurfaceRegion(p)==6 && !OnRoad(p)) Shape("Sand dune",PrimitiveType.Sphere,p,new Vector3(5,.15f,3),new Color(.91f,.75f,.43f));
             p=RegionCenters[7]+new Vector3(rng.Next(-44,45),.03f,rng.Next(-44,45));
-            Shape("Sea ripple",PrimitiveType.Cube,p,new Vector3(2.0f,.03f,.13f),new Color(.42f,.79f,.91f));
+            if(SurfaceRegion(p)==7 && IslandHeight(p.x,p.z)<-1) Shape("Sea ripple",PrimitiveType.Cube,p,new Vector3(2.0f,.03f,.13f),new Color(.42f,.79f,.91f));
             p=RegionCenters[4]+new Vector3(rng.Next(-44,45),.01f,rng.Next(-44,45));
-            Shape("Plain grass patch",PrimitiveType.Cylinder,p,new Vector3(3,.02f,3),new Color(.54f,.70f,.29f));
+            if(SurfaceRegion(p)==4 && !OnRoad(p)) Shape("Plain grass patch",PrimitiveType.Cylinder,p,new Vector3(3,.02f,3),new Color(.54f,.70f,.29f));
         }
-        foreach(Vector3 offset in new[]{new Vector3(-23,0,-19),new Vector3(18,0,21),new Vector3(22,0,-27)})
+        foreach(Vector3 p in Islands)
         {
-            Vector3 p=RegionCenters[7]+offset;
-            Shape("Island",PrimitiveType.Cylinder,p+Vector3.up*.03f,new Vector3(17,.06f,13),new Color(.80f,.72f,.47f));
             AddNode("木材",p+new Vector3(2,0,2));
             AddNode("矿石",p+new Vector3(-3,0,-2));
             AddNode("药草",p+new Vector3(1,0,-3));
@@ -111,7 +81,7 @@ public partial class WorldGame
 
     void UpdateRegionTravel()
     {
-        bool atSea=!underground&&SurfaceRegion(player.position)==7;
+        bool atSea=!underground&&SurfaceRegion(player.position)==7 && IslandHeight(player.position.x,player.position.z)<0;
         if(boat==null)
         {
             boat=new GameObject("Sea boat");

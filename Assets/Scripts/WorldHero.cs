@@ -74,8 +74,9 @@ public partial class WorldGame
 
     bool wideMap;
     Rect MapRect => wideMap ? new Rect(20,257,316,316) : new Rect(20,257,174,174);
-    float MapRadius => underground ? 20 : wideMap ? 115 : 32;
-    const int TerrainSize=96;
+    float MapRadius => underground ? 20 : wideMap ? 205 : 32;
+    const int TerrainSize=160;
+    Vector3 MapCenter => wideMap && !underground ? Vector3.zero : player.position;
     readonly Color32[] terrainPixels=new Color32[TerrainSize*TerrainSize];
     Texture2D mapTerrain;
     Vector3 terrainCenter;
@@ -97,7 +98,9 @@ public partial class WorldGame
         if(!RegionOpen(region)) return new Color(.21f,.23f,.28f);
         if(region==0 && InLake(position)) return RegionColors[7];
         if(OnRoad(position)) return new Color(.94f,.77f,.48f);
-        return Color.Lerp(RegionColors[region],PanelColor,.35f);
+        Color baseColor=groundColors[Cell(Mathf.RoundToInt(position.x),Mathf.RoundToInt(position.z))];
+        baseColor.a=1;
+        return Color.Lerp(baseColor,PanelColor,.35f);
     }
 
     void UpdateMapTerrain()
@@ -105,10 +108,10 @@ public partial class WorldGame
         int unlocks=(data.forest?1:0)|(data.coast?2:0)|(data.desert?4:0)|(data.ocean?8:0);
         float step=2*MapRadius/TerrainSize;
         if(mapTerrain!=null && terrainRadius==MapRadius && terrainUnlocks==unlocks &&
-           PlanarDistance(terrainCenter,player.position)<step) return;
+           PlanarDistance(terrainCenter,MapCenter)<step) return;
         if(mapTerrain==null)
             mapTerrain=new Texture2D(TerrainSize,TerrainSize,TextureFormat.RGBA32,false);
-        terrainCenter=player.position;
+        terrainCenter=MapCenter;
         terrainRadius=MapRadius;
         terrainUnlocks=unlocks;
         // Texture rows run bottom to top. Undo the camera heading for sampling.
@@ -126,7 +129,7 @@ public partial class WorldGame
     // Match the camera's 45-degree heading, keeping the player at the centre.
     Vector2 MapPoint(Vector3 world)
     {
-        Vector3 delta=world-player.position;
+        Vector3 delta=world-MapCenter;
         float scale=MapRect.width/(2*MapRadius*Mathf.Sqrt(2));
         return MapRect.center+new Vector2(delta.x-delta.z,-delta.x-delta.z)*scale;
     }

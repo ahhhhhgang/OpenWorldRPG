@@ -51,7 +51,7 @@
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.world=mul(unity_ObjectToWorld,v.vertex).xz;
                 o.normal=UnityObjectToWorldNormal(v.normal);
-                o.tint=half4(lerp(half3(1,1,1),v.color.rgb,_TintVertices),body*_LimbPose.w);
+                o.tint=half4(lerp(half3(1,1,1),v.color.rgb,_TintVertices),_Surface>2.5?v.color.a:body*_LimbPose.w);
                 return o;
             }
             fixed4 frag(v2f i) : SV_Target
@@ -68,14 +68,17 @@
                     float t=_Time.y;
                     float wave=sin(p.x*3+p.y*4+t*1.5+sin(p.x*2-t));
                     float glint=wave+sin(p.y*6-p.x*1.7-t);
-                    color+=half3(.04,.09,.09)*wave*.55+half3(.43,.38,.31)*smoothstep(1.82,1.96,glint);
+                    half water=_Surface>2.5?i.tint.a:1;
+                    color+=water*(half3(.04,.09,.09)*wave*.55+half3(.43,.38,.31)*smoothstep(1.82,1.96,glint));
+                    color+=water*(1-water)*(.35+.22*wave);
+                    color*=1+(1-water)*.028*(sin(p.x+sin(p.y))+sin(p.y*.53+p.x*.27));
                 }
                 else if(_Surface>.5)
                 {
                     float bands=sin(p.x*.83+sin(p.y*1.1))+sin(p.y*.57+p.x*.26)+.45*sin(p.x*2-p.y);
                     color*=.97+.042*bands;
                 }
-                color=lerp(color,half3(1,.86,.68),i.tint.a);
+                if(_Surface<2.5) color=lerp(color,half3(1,.86,.68),i.tint.a);
                 return fixed4(color,1);
             }
             ENDCG
