@@ -338,6 +338,7 @@ public partial class WorldGame : MonoBehaviour
     }
     void GenerateWorld()
     {
+        BuildRoads();
         GenerateRegionTerrain();
         GenerateLake(LakeCenter,LakeRadius);
         GenerateLake(SecondLakeCenter,SecondLakeRadius);
@@ -367,7 +368,7 @@ public partial class WorldGame : MonoBehaviour
             for(int i=0;i<count;i++)
             {
                 var pos=offset+new Vector3(rng.Next(-46,47),0,rng.Next(-46,47));
-                if(pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || NearGuardianSpawn(pos) || NearTreasure(pos)) continue;
+                if(OnRoad(pos) || pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || NearGuardianSpawn(pos) || NearTreasure(pos)) continue;
                 bool overlaps=false;
                 foreach(var n in nodes)if((n.position-pos).sqrMagnitude<5){overlaps=true;break;}
                 if(overlaps)continue;

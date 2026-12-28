@@ -96,6 +96,7 @@ public partial class WorldGame
         if(region<0) return PanelColor;
         if(!RegionOpen(region)) return new Color(.21f,.23f,.28f);
         if(region==0 && InLake(position)) return RegionColors[7];
+        if(OnRoad(position)) return new Color(.94f,.77f,.48f);
         return Color.Lerp(RegionColors[region],PanelColor,.35f);
     }
 
@@ -166,7 +167,7 @@ public partial class WorldGame
         }
         foreach(var enemy in enemies)
             if(EnemyAvailable(enemy))
-                MapMarker(enemy.obj.transform.position,enemy.boss?10:5,enemy.boss?Color.magenta:Color.red);
+                MapMarker(enemy.obj.transform.position,enemy.boss?10:5,enemy.boss?Color.magenta:IsShooter(enemy.kind)?new Color(1,.52f,.08f):Color.red);
         foreach(var loot in groundLoot)
             if(LootAvailable(loot)) MapMarker(loot.position,5,Color.yellow);
         if(destinationMarker.activeSelf) MapMarker(destinationMarker.transform.position,7,AccentColor);

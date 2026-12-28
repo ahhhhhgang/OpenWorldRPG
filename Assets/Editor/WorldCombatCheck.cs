@@ -41,16 +41,38 @@ public static class WorldCombatCheck
 
         var player=(Transform)Get(game,"player");
         player.position=new Vector3(0,1,0);
-        object target=null,guardian=null;
+        Require((bool)Call(game,"OnRoad",new Vector3(48,0,0)) &&
+                (bool)Call(game,"OnRoad",new Vector3(-10,0,-10)) &&
+                !(bool)Call(game,"OnRoad",new Vector3(7,0,7)),"Road junction or lake exclusion failed.");
+        object target=null,guardian=null,shooter=null;
         foreach(var e in (IEnumerable)Get(game,"enemies"))
         {
             Type type=e.GetType();
             bool boss=(bool)type.GetField("boss").GetValue(e);
             int region=(int)type.GetField("region").GetValue(e);
             if(boss&&region==0)guardian=e;
-            if(!boss&&region==0&&target==null)target=e;
+            if(!boss&&region==0)
+            {
+                if(type.GetField("kind").GetValue(e).ToString()=="Seedling") shooter=e;
+                else if(target==null) target=e;
+            }
             if(!boss)((GameObject)type.GetField("obj").GetValue(e)).SetActive(false);
         }
+        Require(shooter!=null,"No ranged monster spawned.");
+        var kind=shooter.GetType().GetField("kind").GetValue(shooter);
+        float shotHealth=(float)Get(game,"health");
+        Call(game,"FireShot",kind,new Vector3(0,0,2),player.position,5);
+        Call(game,"TickShots",.1f);
+        Require((float)Get(game,"health")==shotHealth,"Shot hit before arrival.");
+        player.position=Vector3.right*2;
+        Call(game,"TickShots",1.6f);
+        Require((float)Get(game,"health")==shotHealth,"Shot followed a sidestep.");
+        player.position=Vector3.up;
+        Call(game,"FireShot",kind,new Vector3(0,0,2),player.position,5);
+        Call(game,"TickShots",.7f);
+        Call(game,"TickShots",.2f);
+        Require((float)Get(game,"health")==shotHealth-5,"Shot must hit exactly once.");
+        Set(game,"health",shotHealth);
         Require(target!=null,"Meadow monster was not spawned.");
         var enemyType=target.GetType();
         var obj=(GameObject)enemyType.GetField("obj").GetValue(target);

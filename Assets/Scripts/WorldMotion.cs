@@ -85,12 +85,15 @@ public partial class WorldGame
         switch(enemy.kind)
         {
             case EnemyKind.Slime:
+            case EnemyKind.Seedling:
+            case EnemyKind.Thorn:
             case EnemyKind.Sprout:
                 float hop=Mathf.Sin(motion.phase*4.7f+motion.stride);
                 lift=Mathf.Max(0,hop)*(.09f+.37f*motion.pace);
                 stretch+=hop*(enemy.kind==EnemyKind.Slime?.16f:.075f);
                 break;
             case EnemyKind.Phoenix:
+            case EnemyKind.IceWisp:
             case EnemyKind.Moth:
             case EnemyKind.Ray:
                 float rate=enemy.kind==EnemyKind.Moth?13:enemy.kind==EnemyKind.Ray?4.3f:6;

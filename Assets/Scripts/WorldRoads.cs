@@ -1,0 +1,72 @@
+﻿using UnityEngine;
+
+public partial class WorldGame
+{
+    // One metre cells are shared by map sampling, foliage and resource placement.
+    readonly bool[,] roadCells=new bool[289,289];
+
+    bool OnRoad(Vector3 p)
+    {
+        int x=Mathf.RoundToInt(p.x)+144,z=Mathf.RoundToInt(p.z)+144;
+        return x>=0 && x<289 && z>=0 && z<289 && roadCells[x,z];
+    }
+
+    bool RoadTile(Vector3 center)
+    {
+        for(int x=-8;x<=8;x++)
+        for(int z=-8;z<=8;z++)
+            if(OnRoad(center+new Vector3(x,0,z))) return true;
+        return false;
+    }
+
+    void BuildRoads()
+    {
+        int index=0;
+        void Road(Vector3 from,Vector3 to,float bend)
+        {
+            string key="Trail "+index;
+            float height=.041f+.004f*index++;
+            Vector3 side=Vector3.Cross(Vector3.up,(to-from).normalized);
+            int steps=Mathf.CeilToInt(Vector3.Distance(from,to));
+            var points=new Vector3[steps+1];
+            for(int i=0;i<=steps;i++)
+            {
+                float t=(float)i/steps;
+                Vector3 p=Vector3.Lerp(from,to,t)+Vector3.up*height+
+                    side*(bend*Mathf.Sin(t*2*Mathf.PI)*Mathf.Sin(t*Mathf.PI));
+                points[i]=p;
+                for(int x=Mathf.FloorToInt(p.x)-2;x<=p.x+2;x++)
+                for(int z=Mathf.FloorToInt(p.z)-2;z<=p.z+2;z++)
+                    if((x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<3.3f) roadCells[x+144,z+144]=true;
+            }
+            Model(new GameObject(key).transform,key,m=>{
+                Vector3[] last=new Vector3[4],next=new Vector3[4];
+                for(int i=0;i<=steps;i++)
+                {
+                    Vector3 p=points[i];
+                    float width=1.36f+.09f*Mathf.Sin(i*.74f);
+                    next[0]=p-side*width;
+                    next[1]=p-side*(width-.19f);
+                    next[2]=p+side*(width-.19f);
+                    next[3]=p+side*width;
+                    if(i>0)
+                        for(int j=0;j<3;j++)
+                            m.RoadBand(last[j],next[j],last[j+1],next[j+1],j==1?0xe2b879:0xb78555);
+                    if(i%3==1)
+                    {
+                        Vector3 stone=p+side*(.85f*Mathf.Cos(i*2.4f))+Vector3.up*.008f;
+                        m.Disc(stone,new Vector2(.21f,.13f),8,(1,0xf5d99f));
+                    }
+                    var swap=last;last=next;next=swap;
+                }
+            });
+        }
+        Road(RegionCenters[4],RegionCenters[0],5);
+        Road(RegionCenters[0],RegionCenters[1],-5);
+        Road(RegionCenters[0],RegionCenters[2],-5);
+        Road(RegionCenters[0],RegionCenters[6],4);
+        Road(RegionCenters[1],RegionCenters[5],6);
+        Road(RegionCenters[2],RegionCenters[5],-5);
+        Road(new Vector3(0,0,-8),new Vector3(-10,0,-10),1);
+    }
+}

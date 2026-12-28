@@ -71,7 +71,8 @@ public partial class WorldGame
             var tile=new GameObject("Ground cover").transform;
             tile.position=center+new Vector3(x,0,z);
             bool nearLake=region==0 && InLake(tile.position,18);
-            string pattern=nearLake?"Bank "+x+" "+z:"Meadow "+region+"-"+random.Next(4);
+            bool roadside=RoadTile(tile.position);
+            string pattern=roadside?"Roadside "+region+" "+x+" "+z:nearLake?"Bank "+x+" "+z:"Meadow "+region+"-"+random.Next(4);
             Model(tile,pattern,m=>{
                 bool sand=region==6 || region==2;
                 int grass=region==5?0xb8d7ed:sand?0xffda81:region==1?0x388954:0x80bd4b;
@@ -79,6 +80,7 @@ public partial class WorldGame
                 {
                     float u=(float)random.NextDouble()*15-7.5f;
                     float v=(float)random.NextDouble()*15-7.5f;
+                    if(roadside && OnRoad(tile.position+new Vector3(u,0,v))) continue;
                     if(nearLake && InLake(tile.position+new Vector3(u,0,v),1.1f)) continue;
                     m.Disc(new Vector3(u,.014f,v),new Vector2(.27f+random.Next(10)*.1f,.42f),14,(1,grass));
                     if(i%2==0) continue;

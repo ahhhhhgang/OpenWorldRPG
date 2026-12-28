@@ -189,6 +189,12 @@ public partial class WorldGame
             Side(-front,up,right);
         }
 
+        public void RoadBand(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int rgb)
+        {
+            Face(a,b,c,Tint(rgb));
+            Face(c,b,d,Tint(rgb));
+        }
+
         public Mesh Bake(string name)
         {
             var mesh=new Mesh{name=name};
@@ -271,6 +277,7 @@ public partial class WorldGame
         float shadow=kind==EnemyKind.Guardian || kind==EnemyKind.Stag || kind==EnemyKind.Phoenix || kind==EnemyKind.Leviathan?1.65f:.78f;
         m.Disc(Vector3.up*.07f,Vector2.one*shadow,32,(.52f,0x293539),(1,0x45605a));
         m.BeginBody();
+        if(IsShooter(kind)){SculptShooter(m,kind);return;}
         if(SculptWildlife(m,kind)) return;
         bool boar=kind==EnemyKind.Boar;
         bool crab=kind==EnemyKind.Crab;

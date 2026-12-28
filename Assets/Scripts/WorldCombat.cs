@@ -4,7 +4,7 @@ using UnityEngine;
 
 public partial class WorldGame
 {
-    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian, FrostWolf, Scorpion, Crab, Sprout, Moth, Armadillo, Ray, Stag, Phoenix, Leviathan }
+    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian, FrostWolf, Scorpion, Crab, Sprout, Moth, Armadillo, Ray, Stag, Phoenix, Leviathan, Seedling, IceWisp, Thorn }
     sealed class EnemyStats
     {
         public readonly string name;
@@ -42,18 +42,21 @@ public partial class WorldGame
         new EnemyStats("星斑鳐",49,10,3.6f,8,2.1f,1.2f,10,16),
         new EnemyStats("霜冠鹿王",165,12,2.6f,11,2.3f,1.6f,80,85),
         new EnemyStats("赤焰不死鸟",175,14,2.3f,11,2.4f,1.8f,95,95),
-        new EnemyStats("深海龙君",195,13,2.1f,11,2.4f,1.6f,110,105)
+        new EnemyStats("深海龙君",195,13,2.1f,11,2.4f,1.6f,110,105),
+        new EnemyStats("弹荚花",23,5,1.65f,8,6,2.5f,5,9),
+        new EnemyStats("冰晶灵",42,9,2,9,7,2.4f,11,18),
+        new EnemyStats("毒刺仙掌",48,10,1.75f,9,6.5f,2.2f,12,19)
     };
 
     static readonly SpawnRule[] SpawnRules =
     {
-        new SpawnRule(10,18,6,EnemyKind.Sprout,EnemyKind.Slime,EnemyKind.Wolf,EnemyKind.Boar),
-        new SpawnRule(12,24,5,EnemyKind.Moth,EnemyKind.Sprout,EnemyKind.Wolf,EnemyKind.Boar,EnemyKind.Skeleton),
-        new SpawnRule(12,28,4,EnemyKind.Boar,EnemyKind.Skeleton,EnemyKind.Ray),
-        new SpawnRule(5,8,8,EnemyKind.Armadillo,EnemyKind.Slime,EnemyKind.Skeleton),
-        new SpawnRule(10,20,6,EnemyKind.Sprout,EnemyKind.Slime,EnemyKind.Boar,EnemyKind.Wolf),
-        new SpawnRule(10,22,5,EnemyKind.Moth,EnemyKind.FrostWolf,EnemyKind.Skeleton),
-        new SpawnRule(10,22,5,EnemyKind.Armadillo,EnemyKind.Scorpion,EnemyKind.Skeleton),
+        new SpawnRule(10,18,6,EnemyKind.Sprout,EnemyKind.Slime,EnemyKind.Wolf,EnemyKind.Boar,EnemyKind.Seedling),
+        new SpawnRule(12,24,5,EnemyKind.Seedling,EnemyKind.Moth,EnemyKind.Sprout,EnemyKind.Wolf,EnemyKind.Boar,EnemyKind.Skeleton),
+        new SpawnRule(12,28,4,EnemyKind.Boar,EnemyKind.IceWisp,EnemyKind.Skeleton,EnemyKind.Ray),
+        new SpawnRule(5,8,8,EnemyKind.Thorn,EnemyKind.Armadillo,EnemyKind.Slime,EnemyKind.Skeleton),
+        new SpawnRule(10,20,6,EnemyKind.Seedling,EnemyKind.Sprout,EnemyKind.Slime,EnemyKind.Boar,EnemyKind.Wolf),
+        new SpawnRule(10,22,5,EnemyKind.IceWisp,EnemyKind.Moth,EnemyKind.FrostWolf,EnemyKind.Skeleton),
+        new SpawnRule(10,22,5,EnemyKind.Thorn,EnemyKind.Armadillo,EnemyKind.Scorpion,EnemyKind.Skeleton),
         new SpawnRule(10,20,5,EnemyKind.Crab,EnemyKind.Ray)
     };
 
@@ -160,7 +163,9 @@ public partial class WorldGame
         {
             Vector3 pos=RandomSpawnPoint(region,attempt);
             if(!SafeSpawn(pos,region))continue;
-            SpawnAt(pos,region,rule.kinds[spawnRandom.Next(rule.kinds.Length)],false);
+            var kind=rule.kinds[spawnRandom.Next(rule.kinds.Length)];
+            if(region==0 && CountMonsters(region)==1) kind=EnemyKind.Seedling;
+            SpawnAt(pos,region,kind,false);
             return;
         }
     }
@@ -203,6 +208,7 @@ public partial class WorldGame
 
     void TickCombat(float dt)
     {
+        TickShots(dt);
 
         for(int region=0;region<RegionCount;region++)
         {
@@ -246,8 +252,13 @@ public partial class WorldGame
                 {
                     int damage=Mathf.Max(2,Mathf.RoundToInt(stats.damage*(1+e.region*.22f))-TotalDefense());
                     e.motion.attack=1;
-                    health-=damage;
                     e.cooldown=stats.interval;
+                    if(IsShooter(e.kind))
+                    {
+                        FireShot(e.kind,pos,player.position,damage);
+                        continue;
+                    }
+                    health-=damage;
                     AddDamageText(player.position,"-"+damage,new Color(1,.42f,.3f));
                     ShowHitEffect(player.position,new Color(1,.25f,.16f));
                 }
@@ -442,6 +453,7 @@ public partial class WorldGame
 
     void ClearCombatEffects()
     {
+        foreach(var shot in shots) shot.obj.SetActive(false);
         foreach(var enemy in enemies)
             if(enemy.special!=null) ClearWarning(enemy.special);
         foreach(var effect in combatEffects)if(effect.obj!=null)Destroy(effect.obj);

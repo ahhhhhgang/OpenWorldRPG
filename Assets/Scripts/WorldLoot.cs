@@ -21,6 +21,9 @@ public partial class WorldGame
     {
         switch(kind)
         {
+            case EnemyKind.Thorn:return ItemId.Venom;
+            case EnemyKind.IceWisp:return ItemId.FrostCrystal;
+            case EnemyKind.Seedling:
             case EnemyKind.Sprout:return ItemId.Herb;
             case EnemyKind.Moth:return ItemId.FrostCrystal;
             case EnemyKind.Ray:return ItemId.CrabShell;
