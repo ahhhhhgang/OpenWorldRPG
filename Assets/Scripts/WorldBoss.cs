@@ -27,6 +27,7 @@ public partial class WorldGame
             var target=attack.warning.position;
             if(attack.remaining>0) return true;
             ClearWarning(attack);
+            enemy.motion.attack=1;
             Color color=new Color32((byte)(den.color>>16),(byte)(den.color>>8),(byte)den.color,255);
             for(int i=0;i<10;i++)
             {

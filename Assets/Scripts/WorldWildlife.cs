@@ -52,16 +52,16 @@ public partial class WorldGame
         {
             case EnemyKind.Sprout:
                 m.Part(0xffdfa1,0,.64f,0,.51f,.66f,.43f,0,.73f);
-                m.Part(Ivory,0,1.05f,0,.89f,.24f,.84f,0,.9f,10);
+                m.Part(Ivory,0,1.05f,0,1.01f,.18f,.95f,0,.9f,10);
                 m.Part(0xfa4c3b,0,1.34f,0,.96f,.69f,.9f,0,.67f,10);
-                m.Part(Ivory,0,1.86f,-.14f,.23f,.09f,.21f);
+                m.Part(Ivory,0,1.98f,-.13f,.24f,.09f,.21f);
                 for(int s=-1;s<=1;s+=2)
                 {
                     m.Part(Ink,s*.19f,.7f,-.37f,.065f,.11f,.07f);
-                    m.Part(0x744238,s*.26f,.18f,-.08f,.2f,.19f,.26f);
-                    m.Part(0x59bc4a,s*.59f,.62f,0,.19f,.44f,.17f,-s*57,0);
-                    m.Part(Ivory,s*.39f,1.48f,-.54f,.16f,.1f,.12f);
-                    m.Part(0xffb654,s*.6f,1.53f,.25f,.14f,.11f,.14f);
+                    m.Part(0x744238,s*.26f,.18f,-.08f,.2f,.19f,.26f,joint:Joint.Leg);
+                    m.Part(0x59bc4a,s*.59f,.62f,0,.19f,.44f,.17f,-s*57,0,joint:Joint.Arm);
+                    m.Part(Ivory,s*.39f,1.54f,-.675f,.16f,.13f,.1f);
+                    m.Part(0xffb654,s*.73f,1.53f,.29f,.14f,.11f,.14f);
                 }
                 return true;
             case EnemyKind.Moth:
@@ -69,11 +69,11 @@ public partial class WorldGame
                 m.Part(0xffeb9c,0,1.43f,-.09f,.32f,.31f,.3f);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    m.Part(0x6a45b2,s*.69f,1.51f,.03f,.46f,.98f,.13f,-s*48,.47f,6);
-                    m.Part(0xc593ff,s*.73f,1.5f,-.09f,.35f,.79f,.1f,-s*48,.5f,6);
-                    m.Part(Jade,s*.92f,1.67f,-.17f,.19f,.23f,.065f);
-                    m.Part(0x5463ba,s*.56f,.92f,.08f,.29f,.77f,.13f,s*51,.7f);
-                    m.Part(Gold,s*.71f,.8f,-.02f,.14f,.13f,.08f);
+                    m.Part(0x6a45b2,s*.69f,1.51f,.03f,.46f,.98f,.13f,-s*48,.47f,6,joint:Joint.Wing);
+                    m.Part(0xc593ff,s*.73f,1.5f,-.09f,.35f,.79f,.1f,-s*48,.5f,6,joint:Joint.Wing);
+                    m.Part(Jade,s*.92f,1.67f,-.17f,.19f,.23f,.065f,joint:Joint.Wing);
+                    m.Part(0x5463ba,s*.56f,.92f,.08f,.29f,.77f,.13f,s*51,.7f,joint:Joint.Wing);
+                    m.Part(Gold,s*.71f,.8f,-.02f,.14f,.13f,.08f,joint:Joint.Wing);
                     m.Part(Ink,s*.14f,1.47f,-.34f,.07f,.1f,.05f);
                     m.Part(Gold,s*.2f,1.76f,0,.045f,.29f,.05f,-s*28);
                 }
@@ -90,17 +90,17 @@ public partial class WorldGame
                 for(int s=-1;s<=1;s+=2)
                 {
                     m.Part(Ink,s*.26f,.77f,-1.31f,.08f,.1f,.08f);
-                    for(int z=-1;z<=1;z+=2) m.Part(0x593449,s*.58f,.27f,z*.61f,.27f,.31f,.28f);
+                    for(int z=-1;z<=1;z+=2) m.Part(0x593449,s*.58f,.27f,z*.61f,.27f,.31f,.28f,joint:Joint.Leg);
                 }
                 return true;
             case EnemyKind.Ray:
                 m.Part(0x274995,0,.74f,0,.73f,.42f,1.16f);
-                m.Part(0x35e3e0,0,.76f,1.24f,.12f,.96f,.1f,0,0,5,75);
+                m.Part(0x35e3e0,0,.76f,1.24f,.12f,.96f,.1f,0,0,5,75,joint:Joint.Tail);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    m.Part(0x228dc8,s*.84f,.88f,0,.22f,1.18f,.82f,-s*74,0);
+                    m.Part(0x228dc8,s*.84f,.88f,0,.22f,1.18f,.82f,-s*74,0,joint:Joint.Wing);
                     m.Part(Ivory,s*.31f,.88f,-.81f,.105f,.12f,.1f);
-                    for(int i=0;i<3;i++) m.Part(0x8fffff,s*(.45f+i*.24f),1.07f,.28f-i*.23f,.09f,.07f,.095f);
+                    for(int i=0;i<3;i++) m.Part(0x8fffff,s*(.45f+i*.24f),1.07f,.28f-i*.23f,.09f,.07f,.095f,joint:Joint.Wing);
                 }
                 return true;
             case EnemyKind.Stag: SculptStag(m);return true;
@@ -121,10 +121,10 @@ public partial class WorldGame
         {
             for(int z=-1;z<=1;z+=2)
             {
-                m.Part(0x375487,s*.55f,.72f,.87f*z+.26f,.22f,.84f,.23f);
-                m.Part(Gold,s*.55f,.36f,.87f*z+.26f,.23f,.16f,.24f);
+                m.Part(0x375487,s*.55f,.72f,.87f*z+.26f,.22f,.84f,.23f,joint:Joint.Leg);
+                m.Part(Gold,s*.55f,.36f,.87f*z+.26f,.23f,.16f,.24f,joint:Joint.Leg);
             }
-            m.Part(Ink,s*.34f,2.77f,-1.78f,.12f,.17f,.09f);
+            m.Part(Ink,s*.34f,2.77f,-1.84f,.12f,.17f,.09f);
             m.Part(0x48cefc,s*.85f,2.96f,-1.05f,.23f,.59f,.19f,-s*58,0);
             m.Part(Gold,s*.96f,3.53f,-1.13f,.16f,1.04f,.19f,-s*58,.92f);
             for(int t=0;t<3;t++)
@@ -142,13 +142,13 @@ public partial class WorldGame
         {
             m.Part(Ink,s*.31f,2.91f,-.91f,.145f,.1f,.09f,s*24);
             m.Part(Gold,s*.33f,3.48f,-.25f,.22f,.71f,.19f,-s*31,0,5,24);
-            m.Part(0xf5451d,s*.94f,2.21f,0,.57f,1.17f,.58f,-s*45);
+            m.Part(0xf5451d,s*.94f,2.21f,0,.57f,1.17f,.58f,-s*45,joint:Joint.Wing);
             for(int i=0;i<5;i++)
             {
-                m.Part(i%2==0?0xffcd36:0xff6721,s*(1.62f-.1f*i),2.86f-i*.41f,.21f*i,.27f,1.36f,.35f,-s*(45+14*i),0,6);
-                m.Part(i%2==0?0xff6721:0xc21f44,s*(1.18f-.08f*i),2.55f-i*.31f,.21f*i-.32f,.19f,.79f,.25f,-s*(45+14*i),0,6);
+                m.Part(i%2==0?0xffcd36:0xff6721,s*(1.62f-.1f*i),2.86f-i*.41f,.21f*i,.27f,1.36f,.35f,-s*(45+14*i),0,6,joint:Joint.Wing);
+                m.Part(i%2==0?0xff6721:0xc21f44,s*(1.18f-.08f*i),2.55f-i*.31f,.21f*i-.32f,.19f,.79f,.25f,-s*(45+14*i),0,6,joint:Joint.Wing);
             }
-            m.Part(0xff7021,s*.53f,1.14f,1.02f,.34f,1.48f,.28f,-s*24,0,6,110);
+            m.Part(0xff7021,s*.53f,1.14f,1.02f,.34f,1.48f,.28f,-s*24,0,6,110,joint:Joint.Tail);
         }
     }
 
@@ -158,8 +158,8 @@ public partial class WorldGame
         {
             float size=.89f-i*.095f;
             float x=Mathf.Sin(i*.88f)*1.1f;
-            m.Part(i%2==0?0x244490:0x5654cb,x,.59f,.47f*i,size,size,size);
-            m.Part(Jade,x,.99f+size*.5f,.47f*i,.23f,.59f,.24f,0,0,6,28);
+            m.Part(i%2==0?0x244490:0x5654cb,x,.59f,.47f*i,size,size,size,joint:Joint.Tail);
+            m.Part(Jade,x,.99f+size*.5f,.47f*i,.23f,.59f,.24f,0,0,6,28,joint:Joint.Tail);
         }
         m.Part(0x413c91,0,1.95f,-.42f,1.12f,1.56f,1);
         m.Part(0x70dfef,0,1.62f,-.95f,.78f,1.21f,.64f);
@@ -170,7 +170,7 @@ public partial class WorldGame
         {
             m.Part(Gold,s*.7f,3.58f,-.73f,.25f,.98f,.24f,-s*29,0,6,30);
             m.Part(0x96fff5,s*.56f,2.98f,-1.68f,.23f,.14f,.15f,s*18);
-            m.Part(Ivory,s*.49f,2.25f,-2.08f,.13f,.47f,.14f,s*16,0,6,180);
+            m.Part(Ivory,s*.49f,2.18f,-2.27f,.15f,.48f,.14f,s*16,0,6,180);
             for(int i=0;i<3;i++)
                 m.Part(i%2==0?Jade:0x4b95ff,s*1.28f,3-i*.41f,-.57f,.29f,.99f,.38f,-s*(55+i*22),0);
         }

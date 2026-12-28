@@ -182,6 +182,7 @@ public partial class WorldGame
         {
             enemy=new Enemy{kind=kind,region=region,boss=boss};
             enemy.obj=BuildMonster(kind);
+            enemy.motion.renderer=enemy.obj.GetComponent<MeshRenderer>();
             if(boss && kind!=EnemyKind.Guardian) enemy.special=new BossAttack{den=Array.Find(Dens,d=>d.kind==kind)};
             enemies.Add(enemy);
             if(region==3)cave.Add(enemy.obj);
@@ -196,6 +197,7 @@ public partial class WorldGame
         enemy.pathTimer=0;
         enemy.route.Clear();
         enemy.routeIndex=0;
+        ResetMotion(enemy,pos);
         enemy.obj.SetActive(true);
     }
 
@@ -222,20 +224,28 @@ public partial class WorldGame
             float distance=PlanarDistance(player.position,pos);
             e.cooldown-=dt;
             e.pathTimer-=dt;
+            e.motion.aiming=false;
             bool chasing=distance<=stats.aggro&&PlanarDistance(player.position,e.home)<stats.aggro+9;
-            if(e.special!=null && chasing && distance>.05f)
+            if(chasing)
             {
-                Vector3 facing=pos-player.position;
-                facing.y=0;
-                e.obj.transform.rotation=Quaternion.LookRotation(facing);
+                e.motion.patrolling=false;
+                if(distance<=stats.reach || (e.special!=null && e.special.remaining>0))
+                    FaceEnemyTarget(e,player.position-pos,dt);
+            }
+            else if(!e.boss)
+            {
+                if(distance<23) Patrol(e,dt);
+                continue;
             }
             if(e.special!=null && TickBossAttack(e,dt,chasing,distance)) continue;
             Vector3 target=chasing?player.position:e.home;
             if(chasing&&distance<=stats.reach&&CanStrike(pos,player.position))
             {
+                e.motion.aiming=true;
                 if(e.cooldown<=0)
                 {
                     int damage=Mathf.Max(2,Mathf.RoundToInt(stats.damage*(1+e.region*.22f))-TotalDefense());
+                    e.motion.attack=1;
                     health-=damage;
                     e.cooldown=stats.interval;
                     AddDamageText(player.position,"-"+damage,new Color(1,.42f,.3f));
@@ -244,17 +254,21 @@ public partial class WorldGame
                 continue;
             }
             if(PlanarDistance(pos,target)>.3f&&PlanarDistance(player.position,pos)<25)
-                MoveEnemy(e,target,stats.speed*dt);
+                MoveEnemy(e,target,stats.speed,dt);
         }
         if(data.autoAttack)Attack(false);
+        foreach(var enemy in enemies)
+            if(EnemyAvailable(enemy) && PlanarDistance(enemy.obj.transform.position,player.position)<24)
+                PoseMonster(enemy,dt);
     }
 
     bool CanStrike(Vector3 from,Vector3 to)
     {
         return SegmentClear(from,to);
     }
-    void MoveEnemy(Enemy e,Vector3 target,float step)
+    void MoveEnemy(Enemy e,Vector3 target,float speed,float dt)
     {
+        float step=speed*dt;
         Vector3 pos=e.obj.transform.position;target.y=pos.y;
         Vector3 next=Vector3.MoveTowards(pos,target,step);
         if(SegmentClear(pos,next)&&CurrentRegion(next)==e.region)
@@ -278,7 +292,7 @@ public partial class WorldGame
             if(PlanarDistance(next,point)<.05f)e.routeIndex++;
         }
         Vector3 direction=e.obj.transform.position-pos;
-        if(direction.sqrMagnitude>.0001f)e.obj.transform.rotation=Quaternion.LookRotation(-direction);
+        FaceEnemyTarget(e,direction,dt);
     }
 
     void Attack(bool manual=true)
@@ -311,6 +325,7 @@ public partial class WorldGame
 
     void DamageEnemy(Enemy enemy,int damage,Color color)
     {
+        enemy.motion.hit=1;
         enemy.hp=Mathf.Max(0,enemy.hp-damage);
         AddDamageText(enemy.obj.transform.position+Vector3.up*1.1f,"-"+damage,color);
         if(enemy.hp<=0)DefeatEnemy(enemy);

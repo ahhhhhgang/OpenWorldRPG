@@ -16,26 +16,52 @@
             #pragma fragment frag
             #pragma target 2.0
             #include "UnityCG.cginc"
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
-            struct v2f { float4 pos : SV_POSITION; half3 shade : TEXCOORD0; float2 world : TEXCOORD1; };
+            struct appdata
+            {
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+                fixed4 color : COLOR;
+                float4 joints : TEXCOORD0;
+            };
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                half3 normal : TEXCOORD0;
+                float2 world : TEXCOORD1;
+                half4 tint : COLOR;
+            };
             fixed4 _Color;
             half _TintVertices;
             half _Surface;
+            float4 _BodyPose; // lift, stretch, forward lean, lunge
+            float4 _LimbPose; // wing, stride, tail, hit flash
             v2f vert(appdata v)
             {
                 v2f o;
+                float body=v.joints.x;
+                float wing=v.joints.y*_LimbPose.x;
+                float stepOffset=v.joints.z*_LimbPose.y;
+                float lean=_BodyPose.z*body;
+                v.vertex.x+=v.joints.w*_LimbPose.z-sign(v.vertex.x)*wing*_LimbPose.x*.45;
+                v.vertex.x*=1-body*_BodyPose.y*.4;
+                v.vertex.z+=stepOffset-body*_BodyPose.w-v.vertex.y*lean;
+                v.vertex.y+=body*(_BodyPose.x+v.vertex.y*_BodyPose.y)+wing+max(0,stepOffset)*.52;
+                v.normal.x-=sign(v.vertex.x)*saturate(v.joints.y*4)*_LimbPose.x*v.normal.y;
+                v.normal.y+=lean*v.normal.z;
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.world=mul(unity_ObjectToWorld,v.vertex).xz;
-                float3 n=UnityObjectToWorldNormal(v.normal);
-                half key=saturate(dot(n,normalize(float3(-0.45,0.8,-0.35))));
-                half edge=1-saturate(dot(n,normalize(float3(-.485,.728,-.485))));
-                o.shade=half3(.53,.59,.74)+key*half3(.62,.50,.32)+edge*edge*edge*.13;
-                o.shade*=lerp(half3(1,1,1),v.color.rgb,_TintVertices);
+                o.normal=UnityObjectToWorldNormal(v.normal);
+                o.tint=half4(lerp(half3(1,1,1),v.color.rgb,_TintVertices),body*_LimbPose.w);
                 return o;
             }
             fixed4 frag(v2f i) : SV_Target
             {
-                half3 color=_Color.rgb*i.shade;
+                half3 n=normalize(i.normal);
+                half key=saturate(dot(n,normalize(float3(-0.45,0.8,-0.35))));
+                half edge=1-saturate(dot(n,normalize(float3(-.485,.728,-.485))));
+                half3 shade=half3(.54,.60,.74)+key*half3(.58,.48,.31);
+                half3 color=_Color.rgb*i.tint.rgb*shade;
+                color+=_TintVertices*(edge*edge*edge*.085+smoothstep(.94,1,key)*.048);
                 float2 p=i.world;
                 if(_Surface>1.5)
                 {
@@ -47,8 +73,9 @@
                 else if(_Surface>.5)
                 {
                     float bands=sin(p.x*.83+sin(p.y*1.1))+sin(p.y*.57+p.x*.26)+.45*sin(p.x*2-p.y);
-                    color*=.98+.021*floor(bands*2);
+                    color*=.97+.042*bands;
                 }
+                color=lerp(color,half3(1,.86,.68),i.tint.a);
                 return fixed4(color,1);
             }
             ENDCG

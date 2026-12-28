@@ -80,7 +80,7 @@ public partial class WorldGame
                     float u=(float)random.NextDouble()*15-7.5f;
                     float v=(float)random.NextDouble()*15-7.5f;
                     if(nearLake && InLake(tile.position+new Vector3(u,0,v),1.1f)) continue;
-                    m.Part(grass,u,.014f,v,.27f+random.Next(10)*.1f,.021f,.42f,0,.8f,6);
+                    m.Disc(new Vector3(u,.014f,v),new Vector2(.27f+random.Next(10)*.1f,.42f),14,(1,grass));
                     if(i%2==0) continue;
                     for(int j=-1;j<=1;j++)
                         m.Part(grass,u+.09f*j,.12f,v,.064f,.22f,.07f,-j*32,0,4);

@@ -39,6 +39,7 @@ public partial class WorldGame : MonoBehaviour
         public bool boss;
         public EnemyKind kind;
         public BossAttack special;
+        public readonly MonsterMotion motion=new MonsterMotion();
         public float pathTimer;
         public readonly List<Vector3> route=new List<Vector3>();
         public int routeIndex;
@@ -248,10 +249,14 @@ public partial class WorldGame : MonoBehaviour
     void GenerateLake(Vector2 center,Vector2 radius)
     {
         var lake = new Vector3(center.x,0,center.y);
-        Shape("Sandy lake shore",PrimitiveType.Cylinder,lake+Vector3.up*.015f,new Vector3((radius.x+.65f)*2,.08f,(radius.y+.65f)*2),new Color(.77f,.71f,.44f));
-        Shape("Freshwater lake",PrimitiveType.Cylinder,lake+Vector3.up*.12f,new Vector3(radius.x*2,.035f,radius.y*2),new Color(.30f,.84f,.81f),surface:2);
-        Shape("Lagoon",PrimitiveType.Cylinder,lake+Vector3.up*.138f,new Vector3(radius.x*1.84f,.025f,radius.y*1.82f),new Color(.14f,.72f,.79f),surface:2);
-        Shape("Deep water",PrimitiveType.Cylinder,lake+Vector3.up*.155f,new Vector3(radius.x*1.43f,.02f,radius.y*1.39f),new Color(.12f,.58f,.76f),surface:2);
+        var shore=new GameObject("Lakeshore").transform;
+        shore.position=lake;
+        Model(shore,"Shore "+radius,m=>m.Disc(Vector3.up*.05f,radius+Vector2.one*.65f,96,
+            (.8f,0xd5ae63),(.96f,0xe8cf8c),(1,0xc3b571)));
+        var water=new GameObject("Water").transform;
+        water.position=lake;
+        Model(water,"Water "+radius,m=>m.Disc(Vector3.up*.15f,radius,96,
+            (.35f,0x1477b9),(.7f,0x169fc3),(.92f,0x32c4c4),(.986f,0x76e2d3),(1,0xc0f4de)),surface:2);
         for(int i=0;i<7;i++)
         {
             float angle=i*2*Mathf.PI/7;

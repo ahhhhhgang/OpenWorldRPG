@@ -55,14 +55,19 @@ public static class WorldCombatCheck
         var enemyType=target.GetType();
         var obj=(GameObject)enemyType.GetField("obj").GetValue(target);
         obj.SetActive(true);
+        CheckMotion(game,target,obj);
         obj.transform.position=new Vector3(0,0,2);
         enemyType.GetField("home").SetValue(target,obj.transform.position);
+        Call(game,"ResetMotion",target,obj.transform.position);
         enemyType.GetField("hp").SetValue(target,100f);
         enemyType.GetField("max").SetValue(target,100f);
         foreach(var i in new[]{0,1,2,3})((float[])Get(game,"spawnTimers"))[i]=99;
         Set(game,"attackTimer",0f);
         Call(game,"TickCombat",.05f);
         Require((float)enemyType.GetField("hp").GetValue(target)<100,"Auto attack did not damage a monster in range.");
+        var pose=new MaterialPropertyBlock();
+        obj.GetComponent<MeshRenderer>().GetPropertyBlock(pose);
+        Require(pose.GetVector("_LimbPose").w>0,"Hit reaction was not rendered.");
         Require(((ICollection)Get(game,"combatEffects")).Count>0,"Attack visual effects missing.");
         Require(((ICollection)Get(game,"damageTexts")).Count>0,"Damage number missing.");
 
@@ -110,5 +115,28 @@ public static class WorldCombatCheck
         Require(save.forest,"Guardian defeat did not unlock forest.");
         Debug.Log("COMBAT CHECK PASSED: auto/manual attacks, toggle, damage effects, rewards, spawn timer/cap and guardian.");
         WorldCraftingCheck.Run();
+    }
+
+    static void CheckMotion(WorldGame game,object enemy,GameObject obj)
+    {
+        Vector3 home=obj.transform.position;
+        bool moved=false;
+        for(int tick=0;tick<320;tick++)
+        {
+            Vector3 before=obj.transform.position;
+            Call(game,"Patrol",enemy,.05f);
+            Vector3 after=obj.transform.position;
+            if(before!=after) moved=true;
+            Require((bool)Call(game,"SegmentClear",before,after),"Patrol crossed an obstacle.");
+            Require(Vector3.Distance(home,after)<3.6f,"Patrol left the home area.");
+            Call(game,"PoseMonster",enemy,.05f);
+            Require(obj.transform.position==after,"Animation changed the hit position.");
+        }
+        Require(moved,"Monster never left its idle pose.");
+        var weights=new System.Collections.Generic.List<Vector4>();
+        var mesh=obj.GetComponent<MeshFilter>().sharedMesh;
+        mesh.GetUVs(0,weights);
+        Require(weights.Count==mesh.vertexCount && weights[0].x==0 && weights[weights.Count-1].x==1,
+            "Body and shadow need distinct motion weights.");
     }
 }
