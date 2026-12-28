@@ -21,6 +21,24 @@ public static class WorldRenderCheck
         image.ReadPixels(new Rect(0,0,720,1280),0,0);
         image.Apply();
         File.WriteAllBytes("world-render-check.png",image.EncodeToPNG());
+        var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var player=(Transform)typeof(WorldGame).GetField("player",flags).GetValue(game);
+        var anchor=cam.WorldToViewportPoint(player.position);
+        Directory.CreateDirectory("Builds");
+        foreach(float ratio in new[]{.1f,10f})
+        {
+            typeof(WorldGame).GetMethod("ZoomBy",flags).Invoke(game,new object[]{ratio});
+            typeof(WorldGame).GetMethod("UpdateCamera",flags).Invoke(game,null);
+            float size=ratio<1?21f:5.25f;
+            if(!Mathf.Approximately(cam.orthographicSize,size) ||
+               Vector3.Distance(anchor,cam.WorldToViewportPoint(player.position))>.001f)
+                throw new System.Exception("Zoom limit or player anchor changed.");
+            cam.Render();
+            RenderTexture.active=target;
+            image.ReadPixels(new Rect(0,0,720,1280),0,0);
+            image.Apply();
+            File.WriteAllBytes(ratio<1?"Builds/zoom-out.png":"Builds/zoom-in.png",image.EncodeToPNG());
+        }
         RenderTexture.active=null;
         cam.targetTexture=null;
         Object.DestroyImmediate(target);

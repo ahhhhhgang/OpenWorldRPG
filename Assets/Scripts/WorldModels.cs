@@ -261,6 +261,7 @@ public partial class WorldGame
     GameObject BuildMonster(EnemyKind kind)
     {
         var root=new GameObject("Monster "+kind);
+        root.transform.localScale=Vector3.one*ModelScale;
         Model(root.transform,kind.ToString(),m=>SculptMonster(m,kind));
         return root;
     }

@@ -457,8 +457,8 @@ public partial class WorldGame
         }
         foreach(var e in enemies)
         {
-            if(!EnemyAvailable(e)||PlanarDistance(player.position,e.obj.transform.position)>16)continue;
-            Vector3 screen=worldCamera.WorldToScreenPoint(e.obj.transform.position+Vector3.up*(e.special!=null?4.4f:e.boss?3.9f:2.3f));
+            if(!EnemyAvailable(e)||PlanarDistance(player.position,e.obj.transform.position)>Mathf.Max(16,16/data.zoom))continue;
+            Vector3 screen=worldCamera.WorldToScreenPoint(e.obj.transform.position+Vector3.up*ModelScale*(e.special!=null?4.4f:e.boss?3.9f:2.3f));
             Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
             if(screen.z<=0||ui.x<0||ui.x>720||ui.y<300||ui.y>ControlsTop-20)continue;
             monsterLabel.normal.textColor=e.boss?new Color(1,.73f,.32f):Color.white;

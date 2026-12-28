@@ -57,8 +57,7 @@ public partial class WorldGame
             {
                 if(!worn) continue;
                 relic=new GameObject(spec.item.ToString());
-                relic.transform.SetParent(player,false);
-                relic.transform.localPosition=Vector3.down;
+                relic.transform.SetParent(ranger,false);
                 Model(relic.transform,relic.name,m=>SculptRelic(m,spec.item));
                 relicModels.Add(spec.item,relic);
             }

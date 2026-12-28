@@ -19,6 +19,7 @@ public partial class WorldGame : MonoBehaviour
         public int slimeGel,wolfPelt,boarMeat,bone,guardianShard,crabShell,frostCrystal,venom;
         public int openedChests,defeatedBosses;
         public int claimedQuests,trackedGoal,questWood,questKills;
+        public float zoom=1f;
         public float x, z;
     }
     class Node
@@ -49,7 +50,13 @@ public partial class WorldGame : MonoBehaviour
     readonly List<Enemy> enemies = new List<Enemy>();
     readonly List<GameObject> cave = new List<GameObject>();
     SaveData data = new SaveData();
-    Transform player, cameraRig;
+    const float ModelScale=.8f;
+    const float BaseViewSize=10.5f;
+    Transform player, ranger, cameraRig;
+    Vector3 cameraFocus;
+    int tapFinger=-1;
+    Vector2 tapStart;
+    float pinchDistance;
     Camera worldCamera;
     Font uiFont;
     WorldVisualAssets visuals;
@@ -103,7 +110,8 @@ public partial class WorldGame : MonoBehaviour
         light.transform.rotation = Quaternion.Euler(50,-35,0);
         var cam = Camera.main;
         if (cam == null) { cam = new GameObject("Main Camera").AddComponent<Camera>(); cam.tag = "MainCamera"; cam.gameObject.AddComponent<AudioListener>(); }
-        worldCamera = cam; cameraRig = cam.transform; cam.orthographic = true; cam.orthographicSize = 10.5f;
+        worldCamera = cam; cameraRig = cam.transform; cam.orthographic = true;
+        data.zoom=data.zoom>0?Mathf.Clamp(data.zoom,.5f,2f):1f;
         cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.36f,.60f,.68f);
         CreateAdventurer(new Vector3(data.x,1,data.z));
         destinationMarker = Shape("Destination", PrimitiveType.Cylinder, Vector3.zero, new Vector3(.65f,.025f,.65f), new Color(.96f,.85f,.40f));
@@ -117,9 +125,10 @@ public partial class WorldGame : MonoBehaviour
         player = new GameObject("Ember ranger").transform;
         if(!Allowed(position)) position = new Vector3(0,1,0);
         player.position = position;
-        var ranger=new GameObject("Ranger").transform;
+        ranger=new GameObject("Ranger").transform;
         ranger.SetParent(player,false);
         ranger.localPosition=Vector3.down;
+        ranger.localScale=Vector3.one*ModelScale;
         player.rotation=Quaternion.Euler(0,215,0);
         Model(ranger,"Ranger",Ranger);
         RefreshRelics();
@@ -143,10 +152,64 @@ public partial class WorldGame : MonoBehaviour
     {
         return new Vector2(screen.x*720f/Screen.width,(Screen.height-screen.y)*1280f/Screen.height);
     }
+    bool OverWorld(Vector2 screen)
+    {
+        Vector2 ui=ToUI(screen);
+        return !MapRect.Contains(ui) && ui.y>=248 && ui.y<ControlsTop;
+    }
+
+    void ZoomBy(float ratio)
+    {
+        data.zoom=Mathf.Clamp(data.zoom*ratio,.5f,2f);
+    }
+
+    void ReadWorldPointer()
+    {
+        if(panel!="")
+        {
+            tapFinger=-1;
+            pinchDistance=0;
+            return;
+        }
+        if(Input.touchCount>=2)
+        {
+            tapFinger=-1;
+            var first=Input.GetTouch(0);
+            var second=Input.GetTouch(1);
+            float span=Vector2.Distance(first.position,second.position);
+            if(first.phase==TouchPhase.Began || second.phase==TouchPhase.Began)
+                pinchDistance=OverWorld(first.position) && OverWorld(second.position)?span:0;
+            if(pinchDistance>1 && span>1)
+            {
+                ZoomBy(span/pinchDistance);
+                pinchDistance=span;
+            }
+            return;
+        }
+        pinchDistance=0;
+        if(Input.touchCount==1)
+        {
+            // Wait for release so the first finger of a pinch never starts a route.
+            var touch=Input.GetTouch(0);
+            if(touch.phase==TouchPhase.Began)
+            {
+                tapFinger=OverWorld(touch.position)?touch.fingerId:-1;
+                tapStart=touch.position;
+            }
+            if(Vector2.Distance(touch.position,tapStart)>Screen.width*.055f) tapFinger=-1;
+            if(touch.phase==TouchPhase.Ended && touch.fingerId==tapFinger)
+                SelectDestination(touch.position);
+            return;
+        }
+        tapFinger=-1;
+        if(Input.GetMouseButtonDown(0)) SelectDestination(Input.mousePosition);
+        float wheel=Input.mouseScrollDelta.y;
+        if(wheel!=0 && OverWorld(Input.mousePosition)) ZoomBy(Mathf.Pow(2,wheel/6f));
+    }
+
     void SelectDestination(Vector2 screen)
     {
-        Vector2 ui = ToUI(screen);
-        if(MapRect.Contains(ui) || ui.y<248 || ui.y>=ControlsTop) return;
+        if(!OverWorld(screen)) return;
         Ray ray=worldCamera.ScreenPointToRay(screen);
         if(!new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float distance)) return;
         Vector3 point=ray.GetPoint(distance);
@@ -341,14 +404,9 @@ public partial class WorldGame : MonoBehaviour
     {
         float dt=Time.deltaTime;
         attackTimer-=dt; messageTime-=dt; autosave+=dt;
+        ReadWorldPointer();
         if(panel=="")
         {
-            if (Input.touchCount > 0)
-            {
-                foreach(Touch touch in Input.touches)
-                    if(touch.phase == TouchPhase.Began) SelectDestination(touch.position);
-            }
-            else if(Input.GetMouseButtonDown(0)) SelectDestination(Input.mousePosition);
             MoveAdventurer(dt);
             ReadSkillKeys();
             if(Input.GetKeyDown(KeyCode.E)) Interact();
@@ -370,8 +428,10 @@ public partial class WorldGame : MonoBehaviour
     {
         Quaternion rotation=Quaternion.LookRotation(new Vector3(12,-18,12));
         cameraRig.rotation=rotation;
-        Vector3 target = player.position+new Vector3(-12,18,-12)+rotation*Vector3.up*2.8f;
-        cameraRig.position = cameraInitialized ? Vector3.Lerp(cameraRig.position,target,Mathf.Clamp01(Time.deltaTime*7)) : target;
+        worldCamera.orthographicSize=BaseViewSize/data.zoom;
+        cameraFocus=cameraInitialized?Vector3.Lerp(cameraFocus,player.position,1-Mathf.Exp(-7*Time.deltaTime)):player.position;
+        // Scale the vertical offset with the view to keep the hero above the controls.
+        cameraRig.position=cameraFocus+rotation*new Vector3(0,2.8f/data.zoom,-42);
         cameraInitialized=true;
     }
     void Tell(string s){message=s;messageTime=3;}
