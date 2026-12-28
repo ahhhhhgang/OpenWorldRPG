@@ -149,7 +149,7 @@ public partial class WorldGame : MonoBehaviour
     void SelectDestination(Vector2 screen)
     {
         Vector2 ui = ToUI(screen);
-        if(ui.y < 300 || HudRect.Contains(ui) || InteractRect.Contains(ui) || AttackRect.Contains(ui) || ui.y >= ToolBarRect.y) return;
+        if(MapRect.Contains(ui) || SkillBar.Contains(ui) || ui.y < 300 || HudRect.Contains(ui) || InteractRect.Contains(ui) || AttackRect.Contains(ui) || ui.y >= ToolBarRect.y) return;
         Ray ray=worldCamera.ScreenPointToRay(screen);
         if(!new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float distance)) return;
         Vector3 point=ray.GetPoint(distance);
@@ -353,6 +353,7 @@ public partial class WorldGame : MonoBehaviour
             }
             else if(Input.GetMouseButtonDown(0)) SelectDestination(Input.mousePosition);
             MoveAdventurer(dt);
+            ReadSkillKeys();
             if(Input.GetKeyDown(KeyCode.E)) Interact();
             if(Input.GetKey(KeyCode.Space)) Attack();
             if(Input.GetKeyDown(KeyCode.I)) OpenInventory();
@@ -448,6 +449,8 @@ public partial class WorldGame : MonoBehaviour
             DrawWorkbenchLabel();
             DrawGatherProgress();
             DrawToolBar();
+            DrawMinimap();
+            DrawSkillBar();
             if(GUI.Button(InteractRect,"采集 / 互动")) Interact();
             DrawCombatControls();
             return;

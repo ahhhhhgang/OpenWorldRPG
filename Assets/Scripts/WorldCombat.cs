@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -331,7 +331,19 @@ public partial class WorldGame
         if(attackTimer>0||player==null||health<=0)return;
         int weapon=data.weapon;
         float range=weapon==3?8:weapon==1?4:2.7f;
-        Enemy best=null;float nearest=range;
+        Enemy best=NearestTarget(range);
+        if(best==null){if(manual)Tell("攻击范围内没有敌人");return;}
+        attackTimer=weapon==2?1.05f:weapon==3?.75f:.55f;
+        Vector3 direction=best.obj.transform.position-player.position;direction.y=0;
+        if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
+        ShowWeaponEffect(weapon,player.position,best.obj.transform.position);
+        DamageEnemy(best,TotalAttack(),new Color(1,.83f,.30f));
+    }
+
+    Enemy NearestTarget(float range)
+    {
+        Enemy best=null;
+        float nearest=range;
         foreach(var e in enemies)
         {
             if(!EnemyAvailable(e))continue;
@@ -339,15 +351,14 @@ public partial class WorldGame
             if(distance<=nearest&&CanStrike(player.position,e.obj.transform.position))
             {best=e;nearest=distance;}
         }
-        if(best==null){if(manual)Tell("攻击范围内没有敌人");return;}
-        attackTimer=weapon==2?1.05f:weapon==3?.75f:.55f;
-        int damage=TotalAttack();
-        Vector3 direction=best.obj.transform.position-player.position;direction.y=0;
-        if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
-        ShowWeaponEffect(weapon,player.position,best.obj.transform.position);
-        best.hp=Mathf.Max(0,best.hp-damage);
-        AddDamageText(best.obj.transform.position+Vector3.up*1.1f,"-"+damage,new Color(1,.83f,.30f));
-        if(best.hp<=0)DefeatEnemy(best);
+        return best;
+    }
+
+    void DamageEnemy(Enemy enemy,int damage,Color color)
+    {
+        enemy.hp=Mathf.Max(0,enemy.hp-damage);
+        AddDamageText(enemy.obj.transform.position+Vector3.up*1.1f,"-"+damage,color);
+        if(enemy.hp<=0)DefeatEnemy(enemy);
     }
 
     void DefeatEnemy(Enemy enemy)

@@ -360,7 +360,7 @@ public partial class WorldGame
         Vector3 point=worldCamera.WorldToScreenPoint(player.position);
         Vector2 ui=ToUI(new Vector2(point.x,point.y));
         float x=Mathf.Clamp(ui.x-130,20,440);
-        float y=Mathf.Clamp(ui.y+58,250,955);
+        float y=Mathf.Clamp(ui.y+58,250,872);
         GUI.Box(new Rect(x,y,260,68),"采集中 "+gatherTarget.type);
         float progress=Mathf.Clamp01(gatherElapsed/gatherDuration);
         Color previous=GUI.color;
