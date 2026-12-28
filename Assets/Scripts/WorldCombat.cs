@@ -189,68 +189,6 @@ public partial class WorldGame
         enemy.obj.SetActive(true);
     }
 
-    GameObject BuildMonster(EnemyKind kind)
-    {
-        var root=new GameObject("Monster "+kind).transform;
-        Color dark=new Color(.16f,.14f,.12f);
-        if(kind==EnemyKind.Slime)
-        {
-            Shape("Body",PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(1.2f,.9f,1.2f),new Color(.42f,.83f,.23f),root);
-            Shape("Eye L",PrimitiveType.Sphere,new Vector3(-.25f,.6f,-.48f),Vector3.one*.14f,dark,root);
-            Shape("Eye R",PrimitiveType.Sphere,new Vector3(.25f,.6f,-.48f),Vector3.one*.14f,dark,root);
-        }
-        else if(kind==EnemyKind.Wolf||kind==EnemyKind.Boar||kind==EnemyKind.FrostWolf)
-        {
-            Color color=kind==EnemyKind.FrostWolf?new Color(.79f,.91f,1):kind==EnemyKind.Wolf?new Color(.48f,.53f,.66f):new Color(.62f,.36f,.22f);
-            Shape("Body",PrimitiveType.Sphere,new Vector3(0,.66f,0),new Vector3(.95f,.95f,1.65f),color,root);
-            Shape("Head",PrimitiveType.Sphere,new Vector3(0,.85f,-.82f),new Vector3(.78f,.85f,.82f),color,root);
-            Shape("Snout",PrimitiveType.Cube,new Vector3(0,.68f,-1.22f),new Vector3(.48f,.35f,.55f),dark,root);
-            for(int x=-1;x<=1;x+=2)
-            {
-                Shape("Ear",PrimitiveType.Cube,new Vector3(.27f*x,1.24f,-.8f),new Vector3(.21f,.42f,.24f),color,root);
-                for(int z=-1;z<=1;z+=2)
-                    Shape("Leg",PrimitiveType.Cube,new Vector3(.30f*x,.25f,.49f*z),new Vector3(.25f,.5f,.26f),dark,root);
-                if(kind==EnemyKind.Boar)
-                    Shape("Tusk",PrimitiveType.Cube,new Vector3(.31f*x,.62f,-1.29f),new Vector3(.13f,.38f,.16f),new Color(.92f,.88f,.68f),root);
-            }
-        }
-        else if(kind==EnemyKind.Crab||kind==EnemyKind.Scorpion)
-        {
-            Color shell=kind==EnemyKind.Crab?new Color(.88f,.32f,.18f):new Color(.51f,.34f,.22f);
-            Shape("Shell",PrimitiveType.Sphere,new Vector3(0,.4f,0),new Vector3(1.25f,.7f,1.15f),shell,root);
-            for(int x=-1;x<=1;x+=2)
-            {
-                Shape("Claw",PrimitiveType.Sphere,new Vector3(.8f*x,.45f,-.65f),new Vector3(.60f,.4f,.65f),shell,root);
-                for(int z=-1;z<=1;z++)Shape("Leg",PrimitiveType.Cube,new Vector3(.65f*x,.2f,z*.34f),new Vector3(.78f,.12f,.16f),shell,root);
-            }
-            if(kind==EnemyKind.Scorpion)Shape("Stinger",PrimitiveType.Capsule,new Vector3(0,.8f,.8f),new Vector3(.24f,.65f,.24f),dark,root);
-        }
-        else if(kind==EnemyKind.Skeleton)
-        {
-            Color bone=new Color(.87f,.83f,.69f);
-            Shape("Skull",PrimitiveType.Sphere,new Vector3(0,1.55f,0),Vector3.one*.67f,bone,root);
-            Shape("Ribs",PrimitiveType.Cube,new Vector3(0,.94f,0),new Vector3(.55f,.61f,.36f),bone,root);
-            for(int x=-1;x<=1;x+=2)
-            {
-                Shape("Eye",PrimitiveType.Sphere,new Vector3(.14f*x,1.60f,-.3f),Vector3.one*.14f,dark,root);
-                Shape("Arm",PrimitiveType.Cube,new Vector3(.43f*x,.85f,0),new Vector3(.17f,.7f,.18f),bone,root);
-                Shape("Leg",PrimitiveType.Cube,new Vector3(.18f*x,.37f,0),new Vector3(.19f,.72f,.2f),bone,root);
-            }
-        }
-        else
-        {
-            Color rock=new Color(.64f,.23f,.18f);
-            Shape("Torso",PrimitiveType.Cube,new Vector3(0,1.22f,0),new Vector3(1.9f,1.8f,1.35f),rock,root);
-            Shape("Head",PrimitiveType.Sphere,new Vector3(0,2.48f,0),new Vector3(1.3f,1.2f,1.2f),new Color(.88f,.39f,.19f),root);
-            for(int x=-1;x<=1;x+=2)
-            {
-                Shape("Fist",PrimitiveType.Sphere,new Vector3(1.3f*x,1.28f,0),Vector3.one*.95f,rock,root);
-                Shape("Leg",PrimitiveType.Cube,new Vector3(.55f*x,.35f,0),new Vector3(.75f,.70f,.9f),dark,root);
-            }
-        }
-        return root.gameObject;
-    }
-
     void TickCombat(float dt)
     {
 

@@ -61,7 +61,7 @@ public partial class WorldGame : MonoBehaviour
     string message = "", panel = "";
     Vector3 destination;
     bool movingToTarget;
-    Texture2D playerIcon;
+
     bool cameraInitialized;
     GameObject destinationMarker;
     int caveSeed;
@@ -109,34 +109,14 @@ public partial class WorldGame : MonoBehaviour
     }
     void CreateAdventurer(Vector3 position)
     {
-        player = new GameObject("Red ball player").transform;
+        player = new GameObject("Ember ranger").transform;
         if(!Allowed(position)) position = new Vector3(0,1,0);
         player.position = position;
-        Shape("Red ball", PrimitiveType.Sphere, Vector3.zero, Vector3.one * 1.15f,
-            new Color(1f,.035f,.035f), player);
-        playerIcon = new Texture2D(64,64,TextureFormat.RGBA32,false);
-        playerIcon.name = "Player icon";
-        var pixels = new Color32[64*64];
-        for(int y=0;y<64;y++)
-        for(int x=0;x<64;x++)
-        {
-            float r = Vector2.Distance(new Vector2(x,y),new Vector2(31.5f,31.5f));
-            if(r>31.5f) continue;
-            float light = Mathf.Clamp01(1-Vector2.Distance(new Vector2(x,y),new Vector2(22,43))/55f);
-            Color color = r>28 ? new Color(.9f,.88f,.80f) : Color.Lerp(new Color(.62f,.02f,.02f),new Color(1f,.18f,.12f),light);
-            color.a = Mathf.Clamp01(31.5f-r);
-            pixels[y*64+x] = color;
-        }
-        playerIcon.SetPixels32(pixels);
-        playerIcon.Apply();
-    }
-    void DrawPlayerMarker()
-    {
-        if(playerIcon==null || player==null || worldCamera==null) return;
-        Vector3 point=worldCamera.WorldToScreenPoint(player.position);
-        if(point.z<=0) return;
-        Vector2 ui=ToUI(new Vector2(point.x,point.y));
-        GUI.DrawTexture(new Rect(ui.x-36,ui.y-36,72,72),playerIcon,ScaleMode.StretchToFill,true);
+        var ranger=new GameObject("Ranger").transform;
+        ranger.SetParent(player,false);
+        ranger.localPosition=Vector3.down;
+        player.rotation=Quaternion.Euler(0,215,0);
+        Model(ranger,"Ranger",Ranger);
     }
     static Rect HudRect => new Rect(20,32,680,148);
     static Rect BagRect => new Rect(500,40,180,42);
@@ -246,13 +226,15 @@ public partial class WorldGame : MonoBehaviour
     {
         var lake = new Vector3(center.x,0,center.y);
         Shape("Sandy lake shore",PrimitiveType.Cylinder,lake+Vector3.up*.015f,new Vector3((radius.x+.65f)*2,.08f,(radius.y+.65f)*2),new Color(.77f,.71f,.44f));
-        Shape("Freshwater lake",PrimitiveType.Cylinder,lake+Vector3.up*.12f,new Vector3(radius.x*2,.035f,radius.y*2),new Color(.15f,.58f,.82f));
+        Shape("Freshwater lake",PrimitiveType.Cylinder,lake+Vector3.up*.12f,new Vector3(radius.x*2,.035f,radius.y*2),new Color(.30f,.84f,.81f));
+        Shape("Lagoon",PrimitiveType.Cylinder,lake+Vector3.up*.138f,new Vector3(radius.x*1.84f,.025f,radius.y*1.82f),new Color(.14f,.72f,.79f));
+        Shape("Deep water",PrimitiveType.Cylinder,lake+Vector3.up*.155f,new Vector3(radius.x*1.43f,.02f,radius.y*1.39f),new Color(.12f,.58f,.76f));
         for(int i=0;i<7;i++)
         {
             float angle=i*2*Mathf.PI/7;
             var edge=lake+new Vector3(Mathf.Cos(angle)*(radius.x+.65f),0,Mathf.Sin(angle)*(radius.y+.65f));
             AddNode("鱼",edge);
-            Shape("Water ripple",PrimitiveType.Cube,lake+new Vector3(Mathf.Cos(angle)*radius.x*.58f,.18f,Mathf.Sin(angle)*radius.y*.58f),new Vector3(1.2f,.025f,.12f),new Color(.57f,.85f,.94f));
+            Shape("Water ripple",PrimitiveType.Cube,lake+new Vector3(Mathf.Cos(angle)*radius.x*.58f,.19f,Mathf.Sin(angle)*radius.y*.58f),new Vector3(1.2f,.025f,.12f),new Color(.57f,.85f,.94f));
         }
     }
     void GenerateWorld()
@@ -302,34 +284,12 @@ public partial class WorldGame : MonoBehaviour
     {
         var obj=new GameObject(type);
         obj.transform.position=p;
-        var root=obj.transform;
-        if(type=="木材")
+        ResourceModel(obj.transform,type,p);
+        // Keep the interaction point on walkable ground while fish swim in the shallows.
+        if(type=="鱼" && InLake(p,1))
         {
-            Shape("Trunk",PrimitiveType.Cylinder,new Vector3(0,.9f,0),new Vector3(.45f,.9f,.45f),new Color(.46f,.25f,.12f),root);
-            Shape("Lower canopy",PrimitiveType.Sphere,new Vector3(0,1.9f,0),new Vector3(2.3f,1.6f,2.2f),new Color(.15f,.46f,.19f),root);
-            Shape("Upper canopy",PrimitiveType.Sphere,new Vector3(.18f,2.8f,-.12f),new Vector3(1.65f,1.6f,1.65f),new Color(.27f,.64f,.24f),root);
-        }
-        else if(IsOre(type))
-        {
-            Color oreColor=type=="铜矿"?new Color(.72f,.41f,.23f):type=="铁矿"?new Color(.36f,.40f,.49f):new Color(.48f,.53f,.57f);
-            var rock=Shape("Rock",PrimitiveType.Sphere,new Vector3(0,.40f,0),new Vector3(1.45f,.95f,1.12f),oreColor,root);
-            rock.transform.localRotation=Quaternion.Euler(18,30,12);
-            Shape("Small stone",PrimitiveType.Sphere,new Vector3(.58f,.18f,.35f),new Vector3(.62f,.44f,.74f),Color.Lerp(oreColor,Color.white,.25f),root);
-        }
-        else if(type=="鱼")
-        {
-            Shape("Fish",PrimitiveType.Sphere,new Vector3(0,.28f,0),new Vector3(.85f,.44f,.5f),new Color(.20f,.70f,.87f),root);
-            var tail=Shape("Tail",PrimitiveType.Cube,new Vector3(-.42f,.28f,0),new Vector3(.36f,.14f,.4f),new Color(.43f,.84f,.92f),root);
-            tail.transform.localRotation=Quaternion.Euler(0,45,0);
-        }
-        else
-        {
-            for(int i=0;i<4;i++)
-            {
-                float angle=i*Mathf.PI*.5f;
-                var leaf=Shape("Grass blade",PrimitiveType.Capsule,new Vector3(Mathf.Cos(angle)*.22f,.34f,Mathf.Sin(angle)*.22f),new Vector3(.19f,.40f,.19f),new Color(.23f+i*.06f,.66f,.17f),root);
-                leaf.transform.localRotation=Quaternion.Euler(Mathf.Sin(angle)*28,0,-Mathf.Cos(angle)*28);
-            }
+            Vector2 center=InEllipse(p,LakeCenter,LakeRadius,1)?LakeCenter:SecondLakeCenter;
+            obj.transform.position+=(new Vector3(center.x,0,center.y)-p).normalized;
         }
         int hp=type=="木材"||IsOre(type)?3:1;
         var bounds=new Bounds(p+Vector3.up*.4f,Vector3.one*.4f);
@@ -425,7 +385,7 @@ public partial class WorldGame : MonoBehaviour
     {
         float sx=Screen.width/720f, sy=Screen.height/1280f;
         GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(sx,sy,1));
-        DrawPlayerMarker();
+
         if(uiFont!=null)
         {
             GUI.skin.font=uiFont;

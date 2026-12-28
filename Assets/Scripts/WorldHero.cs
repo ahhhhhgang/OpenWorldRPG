@@ -86,7 +86,9 @@ public partial class WorldGame
 
     void OnDestroy()
     {
-        if(mapTerrain!=null) Destroy(mapTerrain);
+        foreach(var mesh in modelMeshes.Values)
+            if(Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
+        if(mapTerrain!=null && Application.isPlaying) Destroy(mapTerrain);
     }
 
     Color TerrainColor(Vector3 position)

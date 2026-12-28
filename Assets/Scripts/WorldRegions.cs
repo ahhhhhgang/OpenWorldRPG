@@ -72,6 +72,7 @@ public partial class WorldGame
         foreach(int region in SurfaceRegions)
         {
             Vector3 center=RegionCenters[region];
+            DressRegion(region,center);
             Shape(RegionNames[region],PrimitiveType.Cube,center+Vector3.down*.55f,new Vector3(96,1,96),RegionColors[region]);
         }
         forestGate=AddRegionGate(0,1);
