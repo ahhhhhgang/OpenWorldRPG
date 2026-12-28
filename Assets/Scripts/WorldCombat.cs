@@ -4,7 +4,7 @@ using UnityEngine;
 
 public partial class WorldGame
 {
-    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian, FrostWolf, Scorpion, Crab }
+    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian, FrostWolf, Scorpion, Crab, Sprout, Moth, Armadillo, Ray, Stag, Phoenix, Leviathan }
     sealed class EnemyStats
     {
         public readonly string name;
@@ -35,19 +35,26 @@ public partial class WorldGame
         new EnemyStats("守卫",120,14,1.65f,8,2.2f,1.4f,30,50),
         new EnemyStats("雪狼",64,12,3.1f,8,1.8f,1.1f,12,19),
         new EnemyStats("沙蝎",59,13,2.4f,7,1.9f,1.2f,11,17),
-        new EnemyStats("海蟹",52,10,2.0f,6,1.8f,1.4f,10,16)
+        new EnemyStats("海蟹",52,10,2.0f,6,1.8f,1.4f,10,16),
+        new EnemyStats("蘑菇精",28,5,1.9f,6,1.5f,1.3f,4,8),
+        new EnemyStats("月翼蛾",38,8,3.4f,8,2.2f,1.5f,7,12),
+        new EnemyStats("岩甲兽",78,12,1.5f,6,1.8f,1.6f,11,18),
+        new EnemyStats("星斑鳐",49,10,3.6f,8,2.1f,1.2f,10,16),
+        new EnemyStats("霜冠鹿王",165,12,2.6f,11,2.3f,1.6f,80,85),
+        new EnemyStats("赤焰不死鸟",175,14,2.3f,11,2.4f,1.8f,95,95),
+        new EnemyStats("深海龙君",195,13,2.1f,11,2.4f,1.6f,110,105)
     };
 
     static readonly SpawnRule[] SpawnRules =
     {
-        new SpawnRule(10,18,6,EnemyKind.Slime,EnemyKind.Slime,EnemyKind.Wolf,EnemyKind.Boar),
-        new SpawnRule(12,24,5,EnemyKind.Wolf,EnemyKind.Boar,EnemyKind.Skeleton),
-        new SpawnRule(12,28,4,EnemyKind.Boar,EnemyKind.Skeleton,EnemyKind.Skeleton),
-        new SpawnRule(5,8,8,EnemyKind.Slime,EnemyKind.Skeleton),
-        new SpawnRule(10,20,6,EnemyKind.Slime,EnemyKind.Boar,EnemyKind.Wolf),
-        new SpawnRule(10,22,5,EnemyKind.FrostWolf,EnemyKind.Skeleton),
-        new SpawnRule(10,22,5,EnemyKind.Scorpion,EnemyKind.Skeleton),
-        new SpawnRule(10,20,5,EnemyKind.Crab,EnemyKind.Crab)
+        new SpawnRule(10,18,6,EnemyKind.Sprout,EnemyKind.Slime,EnemyKind.Wolf,EnemyKind.Boar),
+        new SpawnRule(12,24,5,EnemyKind.Moth,EnemyKind.Sprout,EnemyKind.Wolf,EnemyKind.Boar,EnemyKind.Skeleton),
+        new SpawnRule(12,28,4,EnemyKind.Boar,EnemyKind.Skeleton,EnemyKind.Ray),
+        new SpawnRule(5,8,8,EnemyKind.Armadillo,EnemyKind.Slime,EnemyKind.Skeleton),
+        new SpawnRule(10,20,6,EnemyKind.Sprout,EnemyKind.Slime,EnemyKind.Boar,EnemyKind.Wolf),
+        new SpawnRule(10,22,5,EnemyKind.Moth,EnemyKind.FrostWolf,EnemyKind.Skeleton),
+        new SpawnRule(10,22,5,EnemyKind.Armadillo,EnemyKind.Scorpion,EnemyKind.Skeleton),
+        new SpawnRule(10,20,5,EnemyKind.Crab,EnemyKind.Ray)
     };
 
     readonly float[] spawnTimers=new float[RegionCount];
@@ -85,7 +92,7 @@ public partial class WorldGame
     EnemyStats Stats(Enemy e)=>MonsterStats[(int)e.kind];
     string EnemyName(Enemy e)
     {
-        if(!e.boss)return Stats(e).name;
+        if(e.kind!=EnemyKind.Guardian)return Stats(e).name;
         return RegionNames[e.region]+"守卫";
     }
 
@@ -102,6 +109,8 @@ public partial class WorldGame
         if(!data.coast)SpawnGuardian(new Vector3(105,0,10),1);
         if(!data.desert)SpawnGuardian(new Vector3(-125,0,8),4);
         if(!data.ocean)SpawnGuardian(new Vector3(0,0,126),2);
+        foreach(var den in Dens)
+            if(!BossDefeated(den.region)) SpawnAt(den.position,den.region,den.kind,true);
         SpawnAt(new Vector3(8,0,-5),0,EnemyKind.Slime,false);
         SpawnAt(new Vector3(-9,0,1),0,EnemyKind.Slime,false);
     }
@@ -173,6 +182,7 @@ public partial class WorldGame
         {
             enemy=new Enemy{kind=kind,region=region,boss=boss};
             enemy.obj=BuildMonster(kind);
+            if(boss && kind!=EnemyKind.Guardian) enemy.special=new BossAttack{den=Array.Find(Dens,d=>d.kind==kind)};
             enemies.Add(enemy);
             if(region==3)cave.Add(enemy.obj);
         }
@@ -213,6 +223,13 @@ public partial class WorldGame
             e.cooldown-=dt;
             e.pathTimer-=dt;
             bool chasing=distance<=stats.aggro&&PlanarDistance(player.position,e.home)<stats.aggro+9;
+            if(e.special!=null && chasing && distance>.05f)
+            {
+                Vector3 facing=pos-player.position;
+                facing.y=0;
+                e.obj.transform.rotation=Quaternion.LookRotation(facing);
+            }
+            if(e.special!=null && TickBossAttack(e,dt,chasing,distance)) continue;
             Vector3 target=chasing?player.position:e.home;
             if(chasing&&distance<=stats.reach&&CanStrike(pos,player.position))
             {
@@ -303,6 +320,12 @@ public partial class WorldGame
     {
         if(!enemy.obj.activeSelf)return;
         enemy.obj.SetActive(false);
+        if(enemy.special!=null)
+        {
+            ClearWarning(enemy.special);
+            data.defeatedBosses|=1<<enemy.region;
+            RefreshChests();
+        }
         DropEnemyLoot(enemy);
         var stats=Stats(enemy);
         data.gold+=stats.gold+enemy.region*2;
@@ -320,6 +343,7 @@ public partial class WorldGame
         }
         else if(enemy.boss&&enemy.region==4){data.desert=true;RefreshRegionGates();Tell("沙漠区域已解锁");}
         else if(enemy.boss&&enemy.region==2){data.ocean=true;RefreshRegionGates();Tell("海洋区域已解锁");}
+        else if(enemy.special!=null) Tell("击败 "+EnemyName(enemy)+"，王冠宝箱已解锁");
         else Tell("击败 "+EnemyName(enemy)+"  金币+"+(stats.gold+enemy.region*2));
         Tell(message+"  经验+"+experience+(leveled?"  升级至 "+CharacterLevel():""));
         Save();
@@ -402,6 +426,8 @@ public partial class WorldGame
 
     void ClearCombatEffects()
     {
+        foreach(var enemy in enemies)
+            if(enemy.special!=null) ClearWarning(enemy.special);
         foreach(var effect in combatEffects)if(effect.obj!=null)Destroy(effect.obj);
         combatEffects.Clear();damageTexts.Clear();
     }
@@ -416,7 +442,7 @@ public partial class WorldGame
         foreach(var e in enemies)
         {
             if(!EnemyAvailable(e)||PlanarDistance(player.position,e.obj.transform.position)>16)continue;
-            Vector3 screen=worldCamera.WorldToScreenPoint(e.obj.transform.position+Vector3.up*(e.boss?3.1f:1.9f));
+            Vector3 screen=worldCamera.WorldToScreenPoint(e.obj.transform.position+Vector3.up*(e.special!=null?4.4f:e.boss?3.9f:2.3f));
             Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
             if(screen.z<=0||ui.x<0||ui.x>720||ui.y<300||ui.y>ControlsTop-20)continue;
             monsterLabel.normal.textColor=e.boss?new Color(1,.73f,.32f):Color.white;

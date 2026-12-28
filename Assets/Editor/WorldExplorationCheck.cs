@@ -65,7 +65,76 @@ public static class WorldExplorationCheck
         Require(((ICollection)Get(game,"groundLoot")).Count==count,"Duplicate death created duplicate loot.");
         Call(game,"UpdateLoot");
         Require(((ICollection)Get(game,"groundLoot")).Count<count,"Monster loot could not be collected.");
+        CheckTreasures(game,save,player);
         Debug.Log("EXPLORATION CHECK PASSED: four biomes, locked/unlocked travel, boat, monster drops, pickup and meat.");
         WorldCombatCheck.Run();
+    }
+
+    static object Field(object obj,string name)=>obj.GetType().GetField(name).GetValue(obj);
+
+    static void CheckTreasures(WorldGame game,WorldGame.SaveData save,Transform player)
+    {
+        var chests=(IList)Get(game,"chests");
+        Require(chests.Count==10,"Missing treasure sites.");
+        var first=chests[0];
+        var pos=(Vector3)Field(Field(first,"site"),"position");
+        Require((bool)Call(game,"TrySelectChest",new Ray(pos+Vector3.up*5,Vector3.down),pos),"Chest tap missed.");
+        Require(Get(game,"chestTarget")==first,"Chest did not start navigation.");
+        Call(game,"CancelMovement");
+        Require(Get(game,"chestTarget")==null,"Chest target was not cancelled.");
+        save.forest=true;
+        foreach(var chest in chests)
+        {
+            var site=Field(chest,"site");
+            pos=(Vector3)Field(site,"position");
+            player.position=pos+Vector3.up;
+            Require((bool)Call(game,"CanWalk",pos),"Blocked chest at "+pos);
+            if(Field(site,"den")!=null)
+            {
+                int region=(int)Field(site,"region");
+                int before=save.gold;
+                Call(game,"OpenChest",chest);
+                Require(save.gold==before && (bool)Call(game,"ChestLocked",chest),"Boss lock bypassed.");
+                object boss=null;
+                foreach(var enemy in (IEnumerable)Get(game,"enemies"))
+                    if((int)Field(enemy,"region")==region && Field(enemy,"special")!=null) boss=enemy;
+                Require(boss!=null,"Missing boss in region "+region);
+                var home=(Vector3)Field(boss,"home");
+                player.position=home+new Vector3(1,1,0);
+                Require((bool)Call(game,"TickBossAttack",boss,6f,true,1f),"Boss missed windup.");
+                float hp=(float)Get(game,"health");
+                player.position+=Vector3.right*6;
+                Call(game,"TickBossAttack",boss,2f,true,7f);
+                Require((float)Get(game,"health")==hp,"Dodging failed.");
+                player.position=home+new Vector3(1,1,0);
+                Call(game,"TickBossAttack",boss,6f,true,1f);
+                Call(game,"TickBossAttack",boss,2f,true,1f);
+                Require((float)Get(game,"health")<hp,"Boss strike did no damage.");
+                Call(game,"DefeatEnemy",boss);
+                Require(!(bool)Call(game,"ChestLocked",chest),"Boss chest still locked.");
+                player.position=pos+Vector3.up;
+            }
+            int gold=save.gold;
+            object reward=Field(site,"reward");
+            int count=(int)Call(game,"ItemCount",reward);
+            Call(game,"Interact");
+            Require(save.gold>gold && (int)Call(game,"ItemCount",reward)>count,"Missing chest reward.");
+            int paid=save.gold;
+            Call(game,"OpenChest",chest);
+            Require(save.gold==paid,"Chest rewarded twice.");
+            if((bool)Call(game,"IsGear",reward))
+            {
+                var slot=Field(Call(game,"FindGear",reward),"slot");
+                Require(!(bool)Call(game,"CraftGear",reward,slot),"Exclusive gear was craftable.");
+                Require((bool)Call(game,"WearGear",save.gear[save.gear.Count-1].id,slot),"Cannot wear reward.");
+            }
+        }
+        var restored=JsonUtility.FromJson<WorldGame.SaveData>(JsonUtility.ToJson(save));
+        typeof(WorldGame).GetField("data",Flags).SetValue(game,restored);
+        Call(game,"NormalizeEquipment");
+        Call(game,"RefreshChests");
+        foreach(var chest in chests)
+            Require(!(bool)Call(game,"ChestAvailable",chest) && !(bool)Call(game,"ChestLocked",chest),"Lost treasure state.");
+        Debug.Log("TREASURE CHECK PASSED: navigation, ten chests, boss windups, rewards, equipment and save.");
     }
 }

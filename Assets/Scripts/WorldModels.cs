@@ -49,6 +49,46 @@ public partial class WorldGame
             }
         }
 
+        public void Ring(int rgb,float radius,float thickness,float height,float x=0,float z=0)
+        {
+            var color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+            Vector3 center=new Vector3(x,height,z);
+            Vector3 previous=Vector3.forward;
+            for(int i=1;i<=48;i++)
+            {
+                float angle=i*Mathf.PI/24;
+                var next=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle));
+                var a=center+previous*radius;
+                var b=center+next*radius;
+                var c=center+previous*(radius-thickness);
+                var d=center+next*(radius-thickness);
+                Face(a,b,c,color);
+                Face(c,b,d,color);
+                previous=next;
+            }
+        }
+
+        public void Block(int rgb,float x,float y,float z,float width,float height,float depth)
+        {
+            var color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+            var center=new Vector3(x,y,z);
+            var right=Vector3.right*width;
+            var up=Vector3.up*height;
+            var front=Vector3.forward*depth;
+            void Side(Vector3 normal,Vector3 u,Vector3 v)
+            {
+                var p=center+normal;
+                Face(p-u-v,p+u-v,p+u+v,color);
+                Face(p-u-v,p+u+v,p-u+v,color);
+            }
+            Side(right,up,front);
+            Side(-right,front,up);
+            Side(up,front,right);
+            Side(-up,right,front);
+            Side(front,right,up);
+            Side(-front,up,right);
+        }
+
         public Mesh Bake(string name)
         {
             var mesh=new Mesh{name=name};
@@ -73,6 +113,7 @@ public partial class WorldGame
         root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         var renderer=root.gameObject.AddComponent<MeshRenderer>();
         renderer.sharedMaterial=visuals.material;
+        colorBlock.Clear();
         colorBlock.SetColor("_Color",Color.white);
         colorBlock.SetFloat("_TintVertices",1);
         renderer.SetPropertyBlock(colorBlock);
@@ -118,8 +159,9 @@ public partial class WorldGame
 
     static void SculptMonster(Sculpture m,EnemyKind kind)
     {
-        float shadow=kind==EnemyKind.Guardian?1.65f:.78f;
+        float shadow=kind==EnemyKind.Guardian || kind==EnemyKind.Stag || kind==EnemyKind.Phoenix || kind==EnemyKind.Leviathan?1.65f:.78f;
         m.Part(0x384844,0,.07f,0,shadow,.025f,shadow,0,1,12);
+        if(SculptWildlife(m,kind)) return;
         bool boar=kind==EnemyKind.Boar;
         bool crab=kind==EnemyKind.Crab;
         bool frost=kind==EnemyKind.FrostWolf;

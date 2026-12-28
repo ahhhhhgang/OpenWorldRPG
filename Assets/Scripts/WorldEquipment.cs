@@ -24,12 +24,12 @@ public partial class WorldGame
     {
         public readonly ItemId item;
         public readonly GearSlot slot;
-        public readonly bool advanced;
+        public readonly bool advanced,treasureOnly;
         public readonly EquipmentStats stats;
         public readonly RecipeCost cost;
-        public GearSpec(ItemId item,GearSlot slot,bool advanced,RecipeCost cost,int attack=0,int defense=0,int health=0,float speed=0,int gather=0)
+        public GearSpec(ItemId item,GearSlot slot,bool advanced,RecipeCost cost,int attack=0,int defense=0,int health=0,float speed=0,int gather=0,bool treasureOnly=false)
         {
-            this.item=item;this.slot=slot;this.advanced=advanced;this.cost=cost;
+            this.item=item;this.slot=slot;this.advanced=advanced;this.treasureOnly=treasureOnly;this.cost=cost;
             stats=new EquipmentStats{attack=attack,defense=defense,health=health,speed=speed,gather=gather};
         }
     }
@@ -53,7 +53,14 @@ public partial class WorldGame
         new GearSpec(ItemId.CopperRing,GearSlot.Ring1,false,new RecipeCost(copper:3,stone:2),attack:2),
         new GearSpec(ItemId.IronRing,GearSlot.Ring1,true,new RecipeCost(iron:4),attack:4),
         new GearSpec(ItemId.Charm,GearSlot.Charm1,false,new RecipeCost(wood:5,herbs:3),gather:1),
-        new GearSpec(ItemId.GuardianCharm,GearSlot.Charm1,true,new RecipeCost(copper:3,iron:3),attack:3,defense:2,gather:1)
+        new GearSpec(ItemId.GuardianCharm,GearSlot.Charm1,true,new RecipeCost(copper:3,iron:3),attack:3,defense:2,gather:1),
+        new GearSpec(ItemId.DawnBand,GearSlot.Ring1,true,default,attack:3,health:8,treasureOnly:true),
+        new GearSpec(ItemId.ThornGuard,GearSlot.Offhand,true,default,attack:3,defense:5,treasureOnly:true),
+        new GearSpec(ItemId.TideBoots,GearSlot.Feet,true,default,speed:.9f,defense:2,treasureOnly:true),
+        new GearSpec(ItemId.AmberCharm,GearSlot.Charm1,true,default,gather:2,health:12,treasureOnly:true),
+        new GearSpec(ItemId.FrostCrown,GearSlot.Head,true,default,defense:6,health:35,treasureOnly:true),
+        new GearSpec(ItemId.EmberGrips,GearSlot.Hands,true,default,attack:10,speed:.35f,treasureOnly:true),
+        new GearSpec(ItemId.AbyssMail,GearSlot.Chest,true,default,attack:6,defense:9,health:30,treasureOnly:true)
     };
 
     GearSlot equipmentSelection;
@@ -168,6 +175,7 @@ public partial class WorldGame
         for(int i=1;i<GearSlotCount;i++)if(data.gearSlots[i]==id)data.gearSlots[i]=0;
         data.gearSlots[(int)slot]=id;
         health=Mathf.Min(health,MaxHealth());
+        RefreshRelics();
         Tell("已穿戴 "+FindItem((ItemId)item.item).name);
         Save();
         return true;
@@ -183,6 +191,7 @@ public partial class WorldGame
         }
         else data.gearSlots[(int)slot]=0;
         health=Mathf.Min(health,MaxHealth());
+        RefreshRelics();
         Tell("已卸下 "+SlotNames[(int)slot]);
         Save();
     }
@@ -190,7 +199,7 @@ public partial class WorldGame
     bool CraftGear(ItemId item,GearSlot slot)
     {
         GearSpec spec=FindGear(item);
-        if(!FitsSlot(spec,slot)||!TrySpend(spec.cost))return false;
+        if(!FitsSlot(spec,slot)||spec.treasureOnly||!TrySpend(spec.cost))return false;
         var gear=CreateGear(item);
         WearGear(gear.id,slot);
         return true;
@@ -330,7 +339,7 @@ public partial class WorldGame
             bool worn=EquippedGear(equipmentSelection)==item;
             Rect row=new Rect(58,800+i*58,594,52);
             Fill(row,worn?SelectedColor:PanelColor);
-            GUI.Label(new Rect(row.x+8,row.y,355,52),FindItem((ItemId)item.item).name+(item.upgrade>0?" +"+item.upgrade:"")+"  "+AttributesText(GearAttributes(item)),inventorySmall);
+            GUI.Label(new Rect(row.x+8,row.y,410,52),FindItem((ItemId)item.item).name+(item.upgrade>0?" +"+item.upgrade:"")+"  "+AttributesText(GearAttributes(item)),inventorySmall);
             if(InventoryButton(new Rect(row.x+423,row.y+3,167,46),worn?"已穿戴":"穿戴",worn))WearGear(item.id,equipmentSelection);
         }
         if(candidates.Count==0)GUI.Label(new Rect(58,805,594,65),"背包暂无此部位装备",inventoryText);
@@ -343,7 +352,7 @@ public partial class WorldGame
         int column=0;
         foreach(var spec in GearCatalog)
         {
-            if(!FitsSlot(spec,equipmentSelection))continue;
+            if(spec.treasureOnly||!FitsSlot(spec,equipmentSelection))continue;
             Rect rect=new Rect(58+column*303,1030,294,92);
             Fill(rect,CanAfford(spec.cost)?SelectedColor:PanelColor);
             GUI.Label(new Rect(rect.x+5,rect.y+2,284,40),"制作 "+FindItem(spec.item).name,inventoryCenter);
@@ -358,7 +367,7 @@ public partial class WorldGame
     {
         bool advanced=region!=0&&region!=4&&(boss||lootRandom.NextDouble()<.35);
         var candidates=new List<ItemId>();
-        foreach(var spec in GearCatalog)if(spec.advanced==advanced)candidates.Add(spec.item);
+        foreach(var spec in GearCatalog)if(!spec.treasureOnly&&spec.advanced==advanced)candidates.Add(spec.item);
         return candidates[lootRandom.Next(candidates.Count)];
     }
 }

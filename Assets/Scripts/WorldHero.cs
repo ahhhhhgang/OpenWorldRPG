@@ -158,6 +158,9 @@ public partial class WorldGame
         if(underground) MapMarker(new Vector3(CaveX,0,0),11,Color.cyan);
         else
         {
+            foreach(var chest in chests)
+                if(ChestAvailable(chest))
+                    MapMarker(chest.site.position,9,ChestLocked(chest)?new Color(1,.34f,.13f):new Color(1,.78f,.12f));
             MapMarker(WorkbenchPosition,8,Color.green);
             MapMarker(new Vector3(-10,0,-10),10,Color.cyan);
         }

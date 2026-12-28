@@ -11,7 +11,7 @@ public partial class WorldGame
     };
     static readonly string[] RegionNames={"草原","森林","海岸","矿洞","平原","雪地","沙漠","海洋"};
     static readonly Color[] RegionColors={
-        new Color(.43f,.68f,.32f),new Color(.27f,.48f,.26f),new Color(.69f,.66f,.43f),Color.gray,
+        new Color(.38f,.68f,.37f),new Color(.22f,.48f,.35f),new Color(.69f,.66f,.43f),Color.gray,
         new Color(.63f,.77f,.34f),new Color(.87f,.94f,.98f),new Color(.84f,.66f,.36f),new Color(.12f,.48f,.72f)
     };
     readonly List<RegionGate> regionGates=new List<RegionGate>();
@@ -73,7 +73,7 @@ public partial class WorldGame
         {
             Vector3 center=RegionCenters[region];
             DressRegion(region,center);
-            Shape(RegionNames[region],PrimitiveType.Cube,center+Vector3.down*.55f,new Vector3(96,1,96),RegionColors[region]);
+            Shape(RegionNames[region],PrimitiveType.Cube,center+Vector3.down*.55f,new Vector3(96,1,96),RegionColors[region],surface:region==7?2:1);
         }
         forestGate=AddRegionGate(0,1);
         coastGate=AddRegionGate(0,2);

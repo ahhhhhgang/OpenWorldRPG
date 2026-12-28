@@ -8,7 +8,7 @@ public partial class WorldGame
         int variant=Mathf.Abs(Mathf.RoundToInt(position.x*7+position.z*3))%3;
         string key=type=="木材"?type+region+"-"+variant:type;
         Model(root,key,m=>{
-            if(type!="\u9c7c") m.Part(0x466438,0,.056f,0,.58f,.025f,.52f,0,1,10);
+            if(type!="鱼") m.Part(0x466438,0,.056f,0,.58f,.025f,.52f,0,1,10);
             if(type=="木材")
             {
                 m.Part(0x754632,0,1,0,.33f,1.3f,.34f,0,.68f);
@@ -74,7 +74,7 @@ public partial class WorldGame
             string pattern=nearLake?"Bank "+x+" "+z:"Meadow "+region+"-"+random.Next(4);
             Model(tile,pattern,m=>{
                 bool sand=region==6 || region==2;
-                int grass=region==5?0xb8d7ed:sand?0xffda81:region==1?0x388954:0x92cc48;
+                int grass=region==5?0xb8d7ed:sand?0xffda81:region==1?0x388954:0x80bd4b;
                 for(int i=0;i<54;i++)
                 {
                     float u=(float)random.NextDouble()*15-7.5f;
@@ -84,7 +84,16 @@ public partial class WorldGame
                     if(i%2==0) continue;
                     for(int j=-1;j<=1;j++)
                         m.Part(grass,u+.09f*j,.12f,v,.064f,.22f,.07f,-j*32,0,4);
-                    if(i%5==1) m.Part(sand?0xd19761:i%3==0?Ivory:Gold,u,.27f,v,.11f,.093f,.1f);
+                    if(i%5==1)
+                    {
+                        int petals=sand?0xd19761:region==1?0xaba4ff:i%3==0?Ivory:0xff98ae;
+                        for(int j=0;j<5;j++)
+                        {
+                            float angle=j*Mathf.PI*.4f;
+                            m.Part(petals,u+.11f*Mathf.Cos(angle),.27f,v+.11f*Mathf.Sin(angle),.1f,.07f,.1f,0,.75f,4);
+                        }
+                        m.Part(Gold,u,.31f,v,.085f,.07f,.085f);
+                    }
                 }
             });
         }

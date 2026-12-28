@@ -17,6 +17,7 @@ public partial class WorldGame : MonoBehaviour
         public int[] gearSlots=new int[12];
         public int equipmentVersion,nextGearId=1;
         public int slimeGel,wolfPelt,boarMeat,bone,guardianShard,crabShell,frostCrystal,venom;
+        public int openedChests,defeatedBosses;
         public float x, z;
     }
     class Node
@@ -37,6 +38,7 @@ public partial class WorldGame : MonoBehaviour
         public int region;
         public bool boss;
         public EnemyKind kind;
+        public BossAttack special;
         public float pathTimer;
         public readonly List<Vector3> route=new List<Vector3>();
         public int routeIndex;
@@ -117,6 +119,7 @@ public partial class WorldGame : MonoBehaviour
         ranger.localPosition=Vector3.down;
         player.rotation=Quaternion.Euler(0,215,0);
         Model(ranger,"Ranger",Ranger);
+        RefreshRelics();
     }
     static Rect HudRect => new Rect(20,32,680,148);
     const float ControlsTop=1040;
@@ -146,7 +149,7 @@ public partial class WorldGame : MonoBehaviour
         Vector3 point=ray.GetPoint(distance);
         point.y=1;
         if(!underground&&workbenchBounds.IntersectRay(ray)){ApproachWorkbench();return;}
-        if(TrySelectLoot(ray,point))return;
+        if(TrySelectChest(ray,point) || TrySelectLoot(ray,point))return;
         Node resource=PickResource(ray,point);
         if(resource!=null){BeginGather(resource);return;}
         if(!Allowed(point)){CancelMovement();Tell("该区域暂时无法进入");return;}
@@ -159,6 +162,7 @@ public partial class WorldGame : MonoBehaviour
         waypointIndex=0;
         gatherTarget=null;
         workbenchRequested=false;
+        chestTarget=null;
         gathering=false;
         gatherElapsed=0;
         if(destinationMarker!=null)destinationMarker.SetActive(false);
@@ -206,11 +210,18 @@ public partial class WorldGame : MonoBehaviour
         waypoints.Clear();
         waypointIndex=0;
         destinationMarker.SetActive(false);
+        if(chestTarget!=null)
+        {
+            var chest=chestTarget;
+            chestTarget=null;
+            OpenChest(chest);
+            return;
+        }
         if(workbenchRequested){workbenchRequested=false;if(PlanarDistance(player.position,WorkbenchPosition)<=GatherRange)OpenCrafting();return;}
         if(gatherTarget!=null && WithinGatherRange(gatherTarget))StartGatherTimer();
         else gatherTarget=null;
     }
-    GameObject Shape(string name, PrimitiveType type, Vector3 position, Vector3 scale, Color color, Transform parent = null)
+    GameObject Shape(string name, PrimitiveType type, Vector3 position, Vector3 scale, Color color, Transform parent = null,float surface=0)
     {
         var g = new GameObject(name);
         if(parent != null) { g.transform.SetParent(parent,false); g.transform.localPosition=position; }
@@ -219,6 +230,7 @@ public partial class WorldGame : MonoBehaviour
         g.AddComponent<MeshFilter>().sharedMesh=visuals.GetMesh(type);
         var renderer=g.AddComponent<MeshRenderer>();
         renderer.sharedMaterial=visuals.material;
+        colorBlock.SetFloat("_Surface",surface);
         colorBlock.SetColor("_Color", color);
         renderer.SetPropertyBlock(colorBlock);
         return g;
@@ -237,15 +249,20 @@ public partial class WorldGame : MonoBehaviour
     {
         var lake = new Vector3(center.x,0,center.y);
         Shape("Sandy lake shore",PrimitiveType.Cylinder,lake+Vector3.up*.015f,new Vector3((radius.x+.65f)*2,.08f,(radius.y+.65f)*2),new Color(.77f,.71f,.44f));
-        Shape("Freshwater lake",PrimitiveType.Cylinder,lake+Vector3.up*.12f,new Vector3(radius.x*2,.035f,radius.y*2),new Color(.30f,.84f,.81f));
-        Shape("Lagoon",PrimitiveType.Cylinder,lake+Vector3.up*.138f,new Vector3(radius.x*1.84f,.025f,radius.y*1.82f),new Color(.14f,.72f,.79f));
-        Shape("Deep water",PrimitiveType.Cylinder,lake+Vector3.up*.155f,new Vector3(radius.x*1.43f,.02f,radius.y*1.39f),new Color(.12f,.58f,.76f));
+        Shape("Freshwater lake",PrimitiveType.Cylinder,lake+Vector3.up*.12f,new Vector3(radius.x*2,.035f,radius.y*2),new Color(.30f,.84f,.81f),surface:2);
+        Shape("Lagoon",PrimitiveType.Cylinder,lake+Vector3.up*.138f,new Vector3(radius.x*1.84f,.025f,radius.y*1.82f),new Color(.14f,.72f,.79f),surface:2);
+        Shape("Deep water",PrimitiveType.Cylinder,lake+Vector3.up*.155f,new Vector3(radius.x*1.43f,.02f,radius.y*1.39f),new Color(.12f,.58f,.76f),surface:2);
         for(int i=0;i<7;i++)
         {
             float angle=i*2*Mathf.PI/7;
             var edge=lake+new Vector3(Mathf.Cos(angle)*(radius.x+.65f),0,Mathf.Sin(angle)*(radius.y+.65f));
             AddNode("鱼",edge);
-            Shape("Water ripple",PrimitiveType.Cube,lake+new Vector3(Mathf.Cos(angle)*radius.x*.58f,.19f,Mathf.Sin(angle)*radius.y*.58f),new Vector3(1.2f,.025f,.12f),new Color(.57f,.85f,.94f));
+            if(i%2==0)
+            {
+                var lily=new GameObject("Lotus").transform;
+                lily.position=lake+new Vector3(Mathf.Cos(angle+.38f)*radius.x*.72f,.18f,Mathf.Sin(angle+.38f)*radius.y*.72f);
+                Model(lily,"Lotus",SculptLotus);
+            }
         }
     }
     void GenerateWorld()
@@ -254,6 +271,7 @@ public partial class WorldGame : MonoBehaviour
         GenerateLake(LakeCenter,LakeRadius);
         GenerateLake(SecondLakeCenter,SecondLakeRadius);
         CreateWorkbench();
+        DressCamp();
 
         // Visible resource clusters around the starting camp.
         AddNode("木材",new Vector3(-3,0,5));
@@ -278,7 +296,7 @@ public partial class WorldGame : MonoBehaviour
             for(int i=0;i<count;i++)
             {
                 var pos=offset+new Vector3(rng.Next(-46,47),0,rng.Next(-46,47));
-                if(pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || NearGuardianSpawn(pos)) continue;
+                if(pos.sqrMagnitude<45 || InLake(pos,1.4f) || Vector3.Distance(pos,new Vector3(-10,0,-10))<4 || PlanarDistance(pos,WorkbenchPosition)<3 || NearGuardianSpawn(pos) || NearTreasure(pos)) continue;
                 bool overlaps=false;
                 foreach(var n in nodes)if((n.position-pos).sqrMagnitude<5){overlaps=true;break;}
                 if(overlaps)continue;
@@ -288,6 +306,7 @@ public partial class WorldGame : MonoBehaviour
             }
         }
         for(int i=0;i<12;i++) AddNode("鱼",new Vector3(-46.5f,0,53+i*7));
+        CreateTreasures();
         InitializeSurfaceEnemies();
         Shape("Mine portal",PrimitiveType.Cylinder,new Vector3(-10,.08f,-10),new Vector3(3,.15f,3),new Color(.42f,.36f,.54f));
     }
@@ -335,6 +354,7 @@ public partial class WorldGame : MonoBehaviour
         UpdateCombatEffects(dt);
         if(panel==""&&health>0)UpdateLoot();
         UpdateRegionTravel();
+        AnimateTreasures();
         if(health<=0){ClearCombatEffects();cameraInitialized=false;CancelMovement();health=MaxHealth();if(underground) ToggleCave();player.position=new Vector3(0,1,0);data.gold=Mathf.Max(0,data.gold-5);Tell("你回到了营地");}
         if(autosave>15){Save();autosave=0;}
         UpdateCamera();
@@ -352,6 +372,7 @@ public partial class WorldGame : MonoBehaviour
     {
         if(!underground&&Vector3.Distance(player.position,new Vector3(-10,1,-10))<3){ToggleCave();return;}
         if(underground&&Vector3.Distance(player.position,new Vector3(CaveX,1,0))<3){ToggleCave();return;}
+        if(InteractWithChest())return;
         Node best=null;float distance=3;
         foreach(var n in nodes)
         {

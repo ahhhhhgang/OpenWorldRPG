@@ -4,7 +4,8 @@ using UnityEngine;
 public partial class WorldGame
 {
     enum ItemCategory { All, Materials, Consumables, Weapons, Equipment, Accessories, Currency, Tools }
-    enum ItemId { Wood, Stone, Herb, Fish, Gold, Sword, Spear, Hammer, Bow, IronSword, Armor, Charm, Copper, Iron, Potion, Axe, Pickaxe, Sickle, Rod, SlimeGel, WolfPelt, BoarMeat, Bone, GuardianShard, CrabShell, FrostCrystal, Venom, WoodShield, IronShield, LeatherHelmet, IronHelmet, IronArmor, LeatherLegs, IronLegs, LeatherGloves, IronGloves, LeatherBoots, IronBoots, BoneNecklace, CrystalNecklace, CopperRing, IronRing, GuardianCharm }
+    enum ItemId { Wood, Stone, Herb, Fish, Gold, Sword, Spear, Hammer, Bow, IronSword, Armor, Charm, Copper, Iron, Potion, Axe, Pickaxe, Sickle, Rod, SlimeGel, WolfPelt, BoarMeat, Bone, GuardianShard, CrabShell, FrostCrystal, Venom, WoodShield, IronShield, LeatherHelmet, IronHelmet, IronArmor, LeatherLegs, IronLegs, LeatherGloves, IronGloves, LeatherBoots, IronBoots, BoneNecklace, CrystalNecklace, CopperRing, IronRing, GuardianCharm,
+        DawnBand, ThornGuard, TideBoots, AmberCharm, FrostCrown, EmberGrips, AbyssMail }
 
     sealed class ItemDefinition
     {
@@ -67,7 +68,14 @@ public partial class WorldGame
         new ItemDefinition(ItemId.CrystalNecklace,ItemCategory.Accessories,"晶石项链","晶",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
         new ItemDefinition(ItemId.CopperRing,ItemCategory.Accessories,"铜戒指","铜",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
         new ItemDefinition(ItemId.IronRing,ItemCategory.Accessories,"铁戒指","铁",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
-        new ItemDefinition(ItemId.GuardianCharm,ItemCategory.Accessories,"守卫饰品","守",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。")
+        new ItemDefinition(ItemId.GuardianCharm,ItemCategory.Accessories,"守卫饰品","守",new Color(.55f,.62f,.68f),"穿戴后提升角色属性。"),
+        new ItemDefinition(ItemId.DawnBand,ItemCategory.Accessories,"晨露戒指","晨",new Color(.87f,.51f,.16f),"草原宝箱专属装备。"),
+        new ItemDefinition(ItemId.ThornGuard,ItemCategory.Equipment,"荆棘盾","荆",new Color(.18f,.57f,.35f),"森林宝箱专属装备。"),
+        new ItemDefinition(ItemId.TideBoots,ItemCategory.Equipment,"潮汐靴","潮",new Color(.09f,.51f,.72f),"海岸宝箱专属装备。"),
+        new ItemDefinition(ItemId.AmberCharm,ItemCategory.Accessories,"琥珀护符","琥",new Color(.85f,.43f,.12f),"平原宝箱专属装备。"),
+        new ItemDefinition(ItemId.FrostCrown,ItemCategory.Equipment,"霜冠","霜",new Color(.25f,.62f,.86f),"雪地王冠宝箱专属装备。"),
+        new ItemDefinition(ItemId.EmberGrips,ItemCategory.Equipment,"赤焰手套","赤",new Color(.87f,.22f,.09f),"沙漠王冠宝箱专属装备。"),
+        new ItemDefinition(ItemId.AbyssMail,ItemCategory.Equipment,"龙鳞甲","龙",new Color(.37f,.29f,.71f),"海洋王冠宝箱专属装备。")
     };
 
     ItemCategory inventoryCategory;
@@ -303,7 +311,10 @@ public partial class WorldGame
         inventorySmall.normal.textColor=AccentColor;
         GUI.Label(new Rect(154,928,494,36),ItemStatus(selected),inventorySmall);
         inventorySmall.normal.textColor=TextColor;
-        GUI.Label(new Rect(62,975,596,76),selected.description,inventoryText);
+        var gear=FindGear(selected.id);
+        string description=selected.description;
+        if(gear!=null) description+="\n"+AttributesText(gear.stats);
+        GUI.Label(new Rect(62,975,596,76),description,inventoryText);
         string action=ActionLabel(selected);
         if(!string.IsNullOrEmpty(action) && InventoryButton(new Rect(62,1060,596,70),action,true)) ApplyItem(selected);
         inventorySmall.normal.textColor=MutedColor;
