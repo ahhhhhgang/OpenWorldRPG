@@ -418,7 +418,7 @@ public partial class WorldGame
             if(!EnemyAvailable(e)||PlanarDistance(player.position,e.obj.transform.position)>16)continue;
             Vector3 screen=worldCamera.WorldToScreenPoint(e.obj.transform.position+Vector3.up*(e.boss?3.1f:1.9f));
             Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
-            if(screen.z<=0||ui.x<0||ui.x>720||ui.y<300||ui.y>1035)continue;
+            if(screen.z<=0||ui.x<0||ui.x>720||ui.y<300||ui.y>ControlsTop-20)continue;
             monsterLabel.normal.textColor=e.boss?new Color(1,.73f,.32f):Color.white;
             GUI.Label(new Rect(ui.x-90,ui.y-26,180,26),EnemyName(e),monsterLabel);
             Fill(new Rect(ui.x-48,ui.y,96,9),new Color(.12f,.12f,.12f,.88f));
@@ -428,7 +428,7 @@ public partial class WorldGame
         {
             var screen=worldCamera.WorldToScreenPoint(hit.position+Vector3.up*(1+hit.elapsed*2));
             Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
-            if(screen.z<=0||ui.y<300||ui.y>1035)continue;
+            if(screen.z<=0||ui.y<300||ui.y>ControlsTop-20)continue;
             Color color=hit.color;color.a=1-hit.elapsed/.9f;
             damageLabel.normal.textColor=color;
             GUI.Label(new Rect(ui.x-65,ui.y-28,130,48),hit.text,damageLabel);
@@ -437,11 +437,14 @@ public partial class WorldGame
 
     void DrawCombatControls()
     {
-        int region=Mathf.Max(0,CurrentRegion(player.position));
-        SpawnRule rule=SpawnRules[region];
-        GUI.Box(new Rect(20,248,680,45),"怪物 "+CountMonsters(region)+"/"+rule.maximum+"   "+rule.interval+"秒刷新");
-        if(GUI.Button(new Rect(375,1160,198,88),data.autoAttack?"自动攻击 开":"自动攻击 关"))
-        {data.autoAttack=!data.autoAttack;Save();}
-        if(GUI.RepeatButton(new Rect(583,1160,117,88),"攻击"))Attack();
+        if(InventoryButton(SkillSlot(0),data.autoAttack?"自动攻击 开":"自动攻击 关",data.autoAttack))
+        {
+            data.autoAttack=!data.autoAttack;
+            Save();
+        }
+        var attack=new Rect(548,1136,152,94);
+        Fill(attack,new Color(.72f,.28f,.13f));
+        GUI.Label(attack,"攻击",inventoryCenter);
+        if(GUI.RepeatButton(attack,GUIContent.none,GUIStyle.none))Attack();
     }
 }

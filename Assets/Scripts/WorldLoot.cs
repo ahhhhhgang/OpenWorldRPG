@@ -139,7 +139,7 @@ public partial class WorldGame
             if(!LootAvailable(loot)||PlanarDistance(player.position,loot.position)>14)continue;
             Vector3 screen=worldCamera.WorldToScreenPoint(loot.position+Vector3.up*.9f);
             Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
-            if(screen.z<=0||ui.x<0||ui.x>720||ui.y<300||ui.y>1035)continue;
+            if(screen.z<=0||ui.x<0||ui.x>720||ui.y<300||ui.y>ControlsTop-20)continue;
             GUI.Box(new Rect(ui.x-75,ui.y-23,150,30),FindItem(loot.item).name+" ×"+loot.count);
         }
     }

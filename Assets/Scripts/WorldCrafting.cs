@@ -14,7 +14,7 @@ public partial class WorldGame
         {this.wood=wood;this.stone=stone;this.herbs=herbs;this.copper=copper;this.iron=iron;}
     }
 
-    ToolType activeTool;
+
     ItemId craftingSelection=ItemId.Axe;
     Bounds workbenchBounds;
     static readonly Vector3 WorkbenchPosition = new Vector3(-4,0,-5);
@@ -207,29 +207,6 @@ public partial class WorldGame
         return !IsWeapon(item)||ItemCount(item.id)==0;
     }
 
-    static Rect ToolBarRect => new Rect(20,1035,680,90);
-
-    void DrawToolBar()
-    {
-        PrepareInventoryStyles();
-        for(int i=0;i<4;i++)
-        {
-            ToolType tool=(ToolType)i;
-            Rect rect=new Rect(20+i*172,1035,164,90);
-            bool active=tool==activeTool;
-            Fill(rect,active?SelectedColor:PanelColor);
-            GUI.Label(new Rect(rect.x,rect.y+4,rect.width,40),ToolNames[i],inventoryCenter);
-            inventorySmall.normal.textColor=active?AccentColor:MutedColor;
-            GUI.Label(new Rect(rect.x+12,rect.y+45,rect.width-24,36),ToolTier(tool)+" Lv"+ToolLevel(tool),inventorySmall);
-            inventorySmall.normal.textColor=TextColor;
-            if(GUI.Button(rect,GUIContent.none,GUIStyle.none))
-            {
-                activeTool=tool;
-                OpenCrafting(CraftableItems[i]);
-            }
-        }
-    }
-
     void DrawCrafting()
     {
         PrepareInventoryStyles();
@@ -301,7 +278,7 @@ public partial class WorldGame
         var screen=worldCamera.WorldToScreenPoint(WorkbenchPosition+Vector3.up*1.65f);
         if(screen.z<=0)return;
         Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
-        if(ui.x<0||ui.x>720||ui.y<250||ui.y>1020)return;
+        if(ui.x<0||ui.x>720||ui.y<250||ui.y>ControlsTop-16)return;
         GUI.Box(new Rect(ui.x-65,ui.y-22,130,36),"工作台");
     }
 }

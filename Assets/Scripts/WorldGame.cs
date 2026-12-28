@@ -119,9 +119,20 @@ public partial class WorldGame : MonoBehaviour
         Model(ranger,"Ranger",Ranger);
     }
     static Rect HudRect => new Rect(20,32,680,148);
-    static Rect BagRect => new Rect(500,40,180,42);
-    static Rect InteractRect => new Rect(20,1160,325,88);
-    static Rect AttackRect => new Rect(375,1160,325,88);
+    const float ControlsTop=1040;
+    static Rect SkillSlot(int index) => new Rect(20+index*172,ControlsTop,164,86);
+
+    void DrawControls()
+    {
+        DrawSkillBar();
+        int points=AvailableAttributePoints();
+        if(InventoryButton(new Rect(20,1136,112,94),"背包",false)) OpenInventory();
+        if(InventoryButton(new Rect(140,1136,128,94),points>0?"角色 +"+points:"角色",false)) OpenCharacter();
+        if(InventoryButton(new Rect(276,1136,112,94),"制作",false)) OpenCrafting();
+        if(InventoryButton(new Rect(396,1136,144,94),"采集/互动",false)) Interact();
+        DrawCombatControls();
+    }
+
     Vector2 ToUI(Vector2 screen)
     {
         return new Vector2(screen.x*720f/Screen.width,(Screen.height-screen.y)*1280f/Screen.height);
@@ -129,7 +140,7 @@ public partial class WorldGame : MonoBehaviour
     void SelectDestination(Vector2 screen)
     {
         Vector2 ui = ToUI(screen);
-        if(MapRect.Contains(ui) || SkillBar.Contains(ui) || ui.y < 300 || HudRect.Contains(ui) || InteractRect.Contains(ui) || AttackRect.Contains(ui) || ui.y >= ToolBarRect.y) return;
+        if(MapRect.Contains(ui) || ui.y<248 || ui.y>=ControlsTop) return;
         Ray ray=worldCamera.ScreenPointToRay(screen);
         if(!new Plane(Vector3.up,Vector3.zero).Raycast(ray,out float distance)) return;
         Vector3 point=ray.GetPoint(distance);
@@ -398,21 +409,16 @@ public partial class WorldGame : MonoBehaviour
         DrawCombatHUD();
         GUI.Box(HudRect,"");
         GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+CharacterLevel());
-        GUI.Label(new Rect(36,89,455,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
-        if(GUI.Button(new Rect(500,85,180,42),"角色 "+(AvailableAttributePoints()>0?"+"+AvailableAttributePoints():""))){if(panel=="角色")CloseInventory();else OpenCharacter();}
+        GUI.Label(new Rect(36,89,640,34),EquippedWeaponName()+"  |  "+RegionNames[Mathf.Max(0,CurrentRegion(player.position))]);
         GUI.Label(new Rect(36,128,630,35),"木 "+data.wood+"   石 "+data.stone+"   鱼 "+data.fish+"   草 "+data.herbs+"   金 "+data.gold);
-        if(GUI.Button(BagRect,"背包 / 装备")){if(panel=="") OpenInventory();else CloseInventory();}
-        GUI.Box(new Rect(20,190,505,52),messageTime>0?message:"点击资源自动采集");
-        if(GUI.Button(new Rect(535,190,165,52),"制作"))OpenCrafting();
+        if(messageTime>0) GUI.Box(new Rect(20,190,680,52),message);
         if(panel=="")
         {
+            PrepareInventoryStyles();
             DrawWorkbenchLabel();
             DrawGatherProgress();
-            DrawToolBar();
             DrawMinimap();
-            DrawSkillBar();
-            if(GUI.Button(InteractRect,"采集 / 互动")) Interact();
-            DrawCombatControls();
+            DrawControls();
             return;
         }
         if(panel=="制作")DrawCrafting();else if(panel=="装备")DrawEquipment();else if(panel=="角色")DrawCharacter();else DrawInventory();

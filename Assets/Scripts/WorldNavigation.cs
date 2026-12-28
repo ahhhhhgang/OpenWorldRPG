@@ -272,7 +272,7 @@ public partial class WorldGame
     {
         if(node==null||!node.obj.activeSelf || !Allowed(node.position))return;
         if(gatherTarget==node&&(gathering||movingToTarget))return;
-        activeTool=ToolForResource(node.type);
+        var activeTool=ToolForResource(node.type);
         if(!CanGatherResource(node.type)){CancelMovement();Tell("需要 "+ToolTiers[RequiredToolLevel(node.type)-1]+ToolNames[(int)activeTool]);return;}
         CancelMovement();
         gatherTarget=node;
@@ -360,7 +360,7 @@ public partial class WorldGame
         Vector3 point=worldCamera.WorldToScreenPoint(player.position);
         Vector2 ui=ToUI(new Vector2(point.x,point.y));
         float x=Mathf.Clamp(ui.x-130,20,440);
-        float y=Mathf.Clamp(ui.y+58,250,872);
+        float y=Mathf.Clamp(ui.y+58,250,ControlsTop-78);
         GUI.Box(new Rect(x,y,260,68),"采集中 "+gatherTarget.type);
         float progress=Mathf.Clamp01(gatherElapsed/gatherDuration);
         Color previous=GUI.color;

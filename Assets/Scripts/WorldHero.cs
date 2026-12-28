@@ -8,8 +8,6 @@ public partial class WorldGame
         new Color(1,.66f,.22f), new Color(.36f,.8f,1), new Color(.38f,.94f,.62f)
     };
     readonly float[] skillReadyAt = new float[SkillNames.Length];
-    static Rect SkillBar => new Rect(20,950,680,70);
-
     void ReadSkillKeys()
     {
         if(Input.GetKeyDown(KeyCode.Alpha1)) CastSkill(0);
@@ -62,13 +60,13 @@ public partial class WorldGame
     {
         for(int i=0;i<SkillNames.Length;i++)
         {
-            Rect button=new Rect(SkillBar.x+i*230,SkillBar.y,220,SkillBar.height);
+            Rect button=SkillSlot(i+1);
             float remaining=Mathf.Max(0,skillReadyAt[i]-Time.time);
             Fill(button,PanelColor);
             float progress=1-remaining/SkillCooldowns[i];
             Fill(new Rect(button.x,button.yMax-5,button.width*progress,5),SkillColors[i]);
-            string label=(i+1)+"  "+SkillNames[i];
-            if(remaining>0) label+="  "+Mathf.CeilToInt(remaining)+"秒";
+            string label=SkillNames[i];
+            if(remaining>0) label+=" "+Mathf.CeilToInt(remaining)+"秒";
             GUI.Label(button,label,inventoryCenter);
             if(GUI.Button(button,GUIContent.none,GUIStyle.none)) CastSkill(i);
         }
