@@ -249,14 +249,7 @@ public partial class WorldGame
 
     void CreateWorkbench()
     {
-        var root=new GameObject("Crafting workbench").transform;
-        root.position=WorkbenchPosition;
-        Shape("Table top",PrimitiveType.Cube,new Vector3(0,.8f,0),new Vector3(2.3f,.24f,1.45f),new Color(.66f,.40f,.2f),root);
-        for(int x=-1;x<=1;x+=2)
-        for(int z=-1;z<=1;z+=2)
-            Shape("Table leg",PrimitiveType.Cube,new Vector3(.85f*x,.37f,.48f*z),new Vector3(.22f,.74f,.22f),new Color(.43f,.24f,.13f),root);
-        Shape("Anvil",PrimitiveType.Cube,new Vector3(.48f,1.03f,0),new Vector3(.72f,.35f,.55f),new Color(.50f,.57f,.62f),root);
-        Shape("Tools",PrimitiveType.Cube,new Vector3(-.48f,1.0f,.14f),new Vector3(.75f,.12f,.24f),new Color(.78f,.72f,.50f),root);
+        Scenery("Crafting workbench",WorkbenchPosition,1,2.67f);
         workbenchBounds=new Bounds(WorkbenchPosition+Vector3.up*.6f,new Vector3(2.4f,1.4f,1.6f));
     }
 

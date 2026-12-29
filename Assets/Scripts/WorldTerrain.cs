@@ -118,7 +118,7 @@ public partial class WorldGame
         var tile=new GameObject(mesh.name);
         tile.AddComponent<MeshFilter>().sharedMesh=mesh;
         var renderer=tile.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial=visuals.material;
+        renderer.sharedMaterial=groundMaterial;
         colorBlock.Clear();
         colorBlock.SetFloat("_Surface",3);
         colorBlock.SetFloat("_TintVertices",1);

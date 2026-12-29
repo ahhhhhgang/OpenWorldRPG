@@ -44,22 +44,23 @@ public partial class WorldGame
                 for(int i=0;i<=steps;i++)
                 {
                     Vector3 p=points[i];
-                    float width=1.36f+.09f*Mathf.Sin(i*.74f);
+                    float width=1.06f+.15f*Mathf.Sin(i*.74f)+.135f*Mathf.Cos(i*2.47f);
                     next[0]=p-side*width;
-                    next[1]=p-side*(width-.19f);
-                    next[2]=p+side*(width-.19f);
+                    next[1]=p-side*(width-.08f);
+                    next[2]=p+side*(width-.08f);
                     next[3]=p+side*width;
                     if(i>0)
                         for(int j=0;j<3;j++)
-                            m.RoadBand(last[j],next[j],last[j+1],next[j+1],j==1?0xe2b879:0xb78555);
-                    if(i%3==1)
+                            m.RoadBand(last[j],next[j],last[j+1],next[j+1],j==1?0xffce82:0xd59756);
+                    if(i%2==1)
                     {
                         Vector3 stone=p+side*(.85f*Mathf.Cos(i*2.4f))+Vector3.up*.008f;
-                        m.Disc(stone,new Vector2(.21f,.13f),8,(1,0xf5d99f));
+                        m.Disc(stone,new Vector2(.17f,.105f),7,(1,0xf7b967));
+                        m.Disc(stone+side*.26f+Vector3.forward*.18f,new Vector2(.09f,.07f),6,(1,0xffe197));
                     }
                     var swap=last;last=next;next=swap;
                 }
-            });
+            },surface:1);
         }
         Road(RegionCenters[4],RegionCenters[0],5);
         Road(RegionCenters[0],RegionCenters[1],-5);

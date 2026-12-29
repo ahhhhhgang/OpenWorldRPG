@@ -2,32 +2,6 @@
 
 public partial class WorldGame
 {
-    static void SculptCoffer(Sculpture m,bool royal)
-    {
-        int wood=royal?0x583589:0xa44b28;
-        int lid=royal?0x9957d4:0xdd6931;
-        int trim=royal?0xffdf77:Gold;
-        m.Part(0x384637,0,.07f,0,1.15f,.02f,.86f,0,1,12);
-        m.Block(0x472637,0,.45f,0,.87f,.4f,.55f);
-        for(int i=0;i<3;i++) m.Block(wood,0,.25f+.21f*i,0,.88f,.095f,.565f);
-        m.Block(trim,0,.82f,0,.93f,.062f,.6f);
-        for(int i=0;i<3;i++)
-        {
-            float depth=.56f-.095f*i;
-            m.Block(lid,0,.95f+i*.13f,0,.86f,.07f,depth);
-            foreach(int s in new[]{-1,1}) m.Block(trim,.62f*s,.95f+i*.13f,0,.097f,.08f,depth+.025f);
-        }
-        foreach(int s in new[]{-1,1})
-        {
-            m.Block(trim,.62f*s,.46f,0,.092f,.37f,.59f);
-            m.Block(trim,.72f*s,.16f,0,.19f,.1f,.6f);
-            if(royal) m.Part(trim,.59f*s,1.36f,0,.15f,.36f,.18f,-s*26,0,5);
-        }
-        m.Block(Ink,0,.81f,-.62f,.23f,.22f,.07f);
-        m.Block(trim,0,.81f,-.7f,.18f,.17f,.03f);
-        m.Part(royal?0xff4085:Jade,0,.81f,-.75f,.14f,.16f,.08f,0,.6f,4);
-    }
-
     static void SculptAltar(Sculpture m,int crystal)
     {
         m.Ring(0x354359,6,.55f,.115f);
@@ -52,16 +26,22 @@ public partial class WorldGame
         {
             case EnemyKind.Sprout:
                 m.Part(0xffdfa1,0,.64f,0,.51f,.66f,.43f,0,.73f);
-                m.Part(Ivory,0,1.05f,0,1.01f,.18f,.95f,0,.9f,10);
-                m.Part(0xfa4c3b,0,1.34f,0,.96f,.69f,.9f,0,.67f,10);
+                m.Part(Ivory,0,1.21f,.23f,.928f,.14f,.775f,0,.9f,10,16);
+                m.Part(0xfa4c3b,0,1.47f,.19f,.934f,.648f,.76f,0,.67f,10,14);
                 m.Part(Ivory,0,1.98f,-.13f,.24f,.09f,.21f);
+                m.Part(0x439846,.13f,2.09f,.16f,.12f,.35f,.09f,-64,0);
+                m.Part(0xa1d530,-.12f,2.05f,.15f,.111f,.255f,.105f,48,0);
+                m.Part(0x672734,0,.645f,-.425f,.089f,.078f,.046f);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    m.Part(Ink,s*.19f,.7f,-.37f,.065f,.11f,.07f);
+                    m.Part(Ink,s*.19f,.79f,-.394f,.078f,.119f,.07f);
+                    m.Part(0xff8763,s*.325f,.694f,-.33f,.095f,.055f,.054f);
+                    m.Part(Ivory,s*.507f,1.804f,-.096f,.148f,.126f,.159f);
+                    m.Part(Ivory,s*.327f,1.81f,.45f,.16f,.13f,.15f);
                     m.Part(0x744238,s*.26f,.18f,-.08f,.2f,.19f,.26f,joint:Joint.Leg);
                     m.Part(0x59bc4a,s*.59f,.62f,0,.19f,.44f,.17f,-s*57,0,joint:Joint.Arm);
-                    m.Part(Ivory,s*.39f,1.54f,-.675f,.16f,.13f,.1f);
-                    m.Part(0xffb654,s*.73f,1.53f,.29f,.14f,.11f,.14f);
+                    m.Part(Ivory,s*.39f,1.596f,-.439f,.16f,.13f,.1f);
+                    m.Part(0xffb654,s*.73f,1.63f,.29f,.14f,.11f,.14f);
                 }
                 return true;
             case EnemyKind.Moth:
@@ -115,6 +95,8 @@ public partial class WorldGame
         m.Part(0x609bdf,0,1.46f,.26f,.88f,.95f,1.57f,0,.85f);
         m.Part(Ivory,0,2.02f,-.66f,.89f,1.21f,.79f,0,.81f,8,-25);
         m.Part(0xe2fcff,0,2.7f,-1.19f,.77f,.86f,.8f,0,.78f);
+        for(int k=0;k<3;k++)
+            m.Part(k==1?Gold:0x3179a1,0,1.84f,.11f+k*.338f,.941f,.633f,.185f,0,.87f);
         m.Part(0x335891,0,2.42f,-1.87f,.38f,.27f,.29f);
         m.Part(Jade,0,3.18f,-1.79f,.2f,.46f,.19f,0,.45f,5);
         for(int s=-1;s<=1;s+=2)
@@ -165,11 +147,14 @@ public partial class WorldGame
         m.Part(0x70dfef,0,1.62f,-.95f,.78f,1.21f,.64f);
         m.Part(0x7456c8,0,2.84f,-.92f,1.14f,1.02f,1,0,.89f);
         m.Part(0x393783,0,2.46f,-1.68f,.85f,.49f,.78f);
+        m.Part(0x392b6e,0,3.37f,-1.636f,.396f,.231f,.214f);
         m.Part(Gold,0,3.59f,-1.36f,.28f,.62f,.21f,0,.5f,4);
         for(int s=-1;s<=1;s+=2)
         {
             m.Part(Gold,s*.7f,3.58f,-.73f,.25f,.98f,.24f,-s*29,0,6,30);
-            m.Part(0x96fff5,s*.56f,2.98f,-1.68f,.23f,.14f,.15f,s*18);
+            m.Part(0x302455,s*.577f,3.021f,-1.695f,.323f,.222f,.156f,s*19);
+            m.Part(0x96fff5,s*.56f,3.036f,-1.812f,.229f,.135f,.12f,s*18);
+            m.Part(0x163150,s*.556f,3.057f,-1.916f,.041f,.102f,.043f,s*12);
             m.Part(Ivory,s*.49f,2.18f,-2.27f,.15f,.48f,.14f,s*16,0,6,180);
             for(int i=0;i<3;i++)
                 m.Part(i%2==0?Jade:0x4b95ff,s*1.28f,3-i*.41f,-.57f,.29f,.99f,.38f,-s*(55+i*22),0);

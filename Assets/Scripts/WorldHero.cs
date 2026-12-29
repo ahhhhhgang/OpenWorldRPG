@@ -85,6 +85,10 @@ public partial class WorldGame
 
     void OnDestroy()
     {
+        foreach(var mat in new[]{actorMaterial,groundMaterial})
+            if(mat!=null){if(Application.isPlaying) Destroy(mat); else DestroyImmediate(mat);}
+        foreach(var mat in paintMaterials.Values)
+            if(Application.isPlaying) Destroy(mat); else DestroyImmediate(mat);
         foreach(var mesh in modelMeshes.Values)
             if(Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
         if(mapTerrain!=null && Application.isPlaying) Destroy(mapTerrain);

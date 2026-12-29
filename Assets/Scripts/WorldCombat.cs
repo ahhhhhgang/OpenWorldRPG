@@ -316,6 +316,7 @@ public partial class WorldGame
         attackTimer=weapon==2?1.05f:weapon==3?.75f:.55f;
         Vector3 direction=best.obj.transform.position-player.position;direction.y=0;
         if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
+        rangerSwing=1;
         ShowWeaponEffect(weapon,player.position,best.obj.transform.position);
         DamageEnemy(best,TotalAttack(),new Color(1,.83f,.30f));
     }

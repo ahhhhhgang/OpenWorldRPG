@@ -17,29 +17,10 @@ public partial class WorldGame
 
     void DressCamp()
     {
-        var camp=new GameObject("Ranger trail").transform;
-        Model(camp,"Ranger trail",m=>{
-            for(int i=0;i<12;i++)
-            {
-                float t=i/11f;
-                m.Part(i%3==0?0x998a70:0xbfaa7e,-4+6*t,.06f,-4+6*t+Mathf.Sin(t*6)*.45f,
-                    .53f,.047f,.36f,0,.87f,6);
-            }
-            for(int s=-1;s<=1;s+=2)
-            {
-                float x=-10+s*1.54f;
-                m.Block(0x4d516e,x,.75f,-10,.32f,.75f,.32f);
-                m.Block(Gold,x,1.42f,-10,.36f,.08f,.36f);
-                m.Part(0xc17cfa,x,2.06f,-10,.28f,.47f,.27f,0,.6f,5);
-            }
-            m.Ring(0xd09bff,1.47f,.12f,.18f,-10,-10);
-            m.Ring(Gold,1.16f,.045f,.18f,-10,-10);
-            m.Part(0x693c2c,-4.9f,1.53f,-4.56f,.09f,1.74f,.09f,0,1);
-            m.Part(Gold,-4.9f,3.05f,-4.56f,.13f,.31f,.13f,0,0);
-            m.Block(0xe44338,-4.41f,2.34f,-4.56f,.46f,.5f,.04f);
-            m.Block(Gold,-4.41f,2.82f,-4.56f,.51f,.043f,.055f);
-            m.Part(Ivory,-4.41f,2.35f,-4.62f,.2f,.29f,.04f,0,.44f,4);
-        });
+        Scenery("Ranger tent",new Vector3(-6.6f,0,-2.9f),0,3.38f);
+        Scenery("Hearth",new Vector3(-5.9f,0,-4.9f),2,1.36f);
+        Scenery("West ruins",new Vector3(-15,0,3.6f),6,4.42f);
+        Scenery("Forest ruins",new Vector3(63,0,6),6,4.7f);
     }
 
     // Optional equipment silhouettes are children of the player, independent of combat stats.

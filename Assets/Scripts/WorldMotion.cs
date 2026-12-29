@@ -2,6 +2,27 @@
 
 public partial class WorldGame
 {
+    MeshRenderer rangerRenderer;
+    Vector3 lastRangerPosition;
+    float rangerStride,rangerSpeed,rangerSwing;
+
+    void PoseRanger(float dt)
+    {
+        float distance=PlanarDistance(player.position,lastRangerPosition);
+        lastRangerPosition=player.position;
+        rangerSpeed=Mathf.MoveTowards(rangerSpeed,Mathf.Clamp01(distance/Mathf.Max(.001f,dt*4)),dt*9);
+        rangerStride+=Mathf.Min(distance,.4f)*4;
+        float step=Mathf.Sin(rangerStride)*rangerSpeed;
+        rangerSwing=Mathf.Max(0,rangerSwing-dt*3.8f);
+        float strike=Mathf.Sin(rangerSwing*Mathf.PI);
+        colorBlock.Clear();
+        colorBlock.SetVector(BodyPose,new Vector4(.11f*step*step,.014f*Mathf.Sin(Time.time*3),
+            -.06f*rangerSpeed-.087f*strike,-.19f*strike));
+        colorBlock.SetVector(LimbPose,new Vector4(0,.185f*step+.19f*strike,0,0));
+        rangerRenderer.SetPropertyBlock(colorBlock);
+        colorBlock.Clear();
+    }
+
     sealed class MonsterMotion
     {
         public MeshRenderer renderer;

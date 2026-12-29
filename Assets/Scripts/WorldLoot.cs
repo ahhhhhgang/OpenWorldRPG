@@ -54,12 +54,10 @@ public partial class WorldGame
     void AddGroundLoot(ItemId item,int count,Vector3 position,int region)
     {
         position.y=0;
-        var definition=FindItem(item);
         var obj=new GameObject("Loot "+item);
         obj.transform.position=position;
-        var gem=Shape("Drop",PrimitiveType.Cube,new Vector3(0,.4f,0),Vector3.one*.58f,definition.color,obj.transform);
-        gem.transform.localRotation=Quaternion.Euler(28,45,22);
-        Shape("Drop base",PrimitiveType.Cylinder,new Vector3(0,.065f,0),new Vector3(.75f,.025f,.75f),new Color(1,.75f,.22f),obj.transform);
+        Paint(obj.transform,"Drop "+item,(int)item<25?suppliesAtlas:gearAtlas,
+            b=>b.Stamp(Vector3.up*.17f,IconUV(item),.88f,.88f));
         groundLoot.Add(new GroundLoot{obj=obj,position=position,item=item,count=count,region=region,expires=Time.time+LootLifetime});
     }
 

@@ -95,12 +95,11 @@ public partial class WorldGame
         {
             var root=new GameObject("Treasure "+site.id);
             root.transform.position=site.position;
-            root.transform.rotation=Quaternion.Euler(0,35,0);
             bool royal=site.den!=null;
-            Model(root.transform,royal?"Crown coffer":"Field coffer",m=>SculptCoffer(m,royal));
+            Prop(root.transform,royal?11:10,royal?2.18f:1.78f);
             var jewel=new GameObject("Guiding gem").transform;
             jewel.SetParent(root.transform,false);
-            jewel.localPosition=Vector3.up*1.85f;
+            jewel.localPosition=Vector3.up*2.62f;
             Model(jewel,"Guiding gem",m=>m.Part(0xffea77,0,0,0,.19f,.34f,.19f,0,.6f,4));
             var chest=new Chest{site=site,root=root,jewel=jewel};
             if(royal)
@@ -133,7 +132,7 @@ public partial class WorldGame
         foreach(var chest in chests)
         {
             if(!ChestAvailable(chest) || ChestLocked(chest) || PlanarDistance(player.position,chest.site.position)>18) continue;
-            chest.jewel.localPosition=Vector3.up*(1.85f+.13f*Mathf.Sin(Time.time*3));
+            chest.jewel.localPosition=Vector3.up*(2.62f+.13f*Mathf.Sin(Time.time*3));
             chest.jewel.localRotation=Quaternion.Euler(0,Time.time*90,0);
         }
     }

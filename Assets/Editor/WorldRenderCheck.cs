@@ -39,6 +39,40 @@ public static class WorldRenderCheck
             image.Apply();
             File.WriteAllBytes(ratio<1?"Builds/zoom-out.png":"Builds/zoom-in.png",image.EncodeToPNG());
         }
+        // Compare the live meshes and materials in a fixed grid, away from the map.
+        var kind=typeof(WorldGame).GetNestedType("EnemyKind",BindingFlags.NonPublic);
+        var build=typeof(WorldGame).GetMethod("BuildMonster",flags);
+        var gallery=new GameObject("Monster render check");
+        var origin=new Vector3(700,0,700);
+        cam.transform.position=origin-cam.transform.forward*40;
+        cam.aspect=1.5f;
+        cam.orthographicSize=6.2f;
+        cam.backgroundColor=new Color(.86f,.92f,.73f);
+        var board=new RenderTexture(1350,900,24);
+        var creatures=new Texture2D(1350,900,TextureFormat.RGB24,false);
+        cam.targetTexture=board;
+        int slot=0;
+        foreach(var species in System.Enum.GetValues(kind))
+        {
+            var actor=(GameObject)build.Invoke(game,new[]{species});
+            actor.transform.SetParent(gallery.transform);
+            if(slot>=12 && slot<=14) actor.transform.localScale*=.74f;
+            actor.transform.rotation=Quaternion.Euler(0,16,0);
+            var bounds=actor.GetComponent<MeshFilter>().sharedMesh.bounds;
+            actor.transform.position=origin+cam.transform.right*((slot%6-2.5f)*3.05f)+
+                cam.transform.up*(3.99f-slot/6*4f)-actor.transform.TransformVector(bounds.center);
+            slot++;
+        }
+        cam.Render();
+        RenderTexture.active=board;
+        creatures.ReadPixels(new Rect(0,0,1350,900),0,0);
+        creatures.Apply();
+        File.WriteAllBytes("Builds/creatures.png",creatures.EncodeToPNG());
+        RenderTexture.active=null;
+        cam.targetTexture=null;
+        Object.DestroyImmediate(board);
+        Object.DestroyImmediate(creatures);
+        Object.DestroyImmediate(gallery);
         cam.transform.rotation=Quaternion.Euler(90,0,0);
         cam.transform.position=new Vector3(0,300,0);
         cam.farClipPlane=500;

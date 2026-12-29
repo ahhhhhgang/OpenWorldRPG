@@ -102,6 +102,7 @@ public partial class WorldGame : MonoBehaviour
         colorBlock=new MaterialPropertyBlock();
         visuals=Resources.Load<WorldVisualAssets>("WorldVisualAssets");
         if(visuals==null || visuals.material==null) throw new InvalidOperationException("Missing world visual assets");
+        PrepareArt();
         Application.targetFrameRate = 60;
         Screen.orientation = ScreenOrientation.Portrait;
         RenderSettings.ambientLight = new Color(.55f,.62f,.68f);
@@ -131,6 +132,8 @@ public partial class WorldGame : MonoBehaviour
         ranger.localScale=Vector3.one*ModelScale;
         player.rotation=Quaternion.Euler(0,215,0);
         Model(ranger,"Ranger",Ranger);
+        rangerRenderer=ranger.GetComponent<MeshRenderer>();
+        lastRangerPosition=position;
         RefreshRelics();
     }
     static Rect HudRect => new Rect(20,32,680,148);
@@ -314,6 +317,7 @@ public partial class WorldGame : MonoBehaviour
     void GenerateLake(Vector2 center,Vector2 radius)
     {
         var lake = new Vector3(center.x,0,center.y);
+        DressBank(lake,radius);
         var shore=new GameObject("Lakeshore").transform;
         shore.position=lake;
         Model(shore,"Shore "+radius,m=>m.Disc(Vector3.up*.05f,radius+Vector2.one*.65f,96,
@@ -321,10 +325,10 @@ public partial class WorldGame : MonoBehaviour
         var water=new GameObject("Water").transform;
         water.position=lake;
         Model(water,"Water "+radius,m=>m.Disc(Vector3.up*.15f,radius,96,
-            (.35f,0x1477b9),(.7f,0x169fc3),(.92f,0x32c4c4),(.986f,0x76e2d3),(1,0xc0f4de)),surface:2);
+            (.5f,0x0586af),(.78f,0x06abad),(.95f,0x13c6bf),(.97f,0x78eadc),(1,0xe4fff6)),surface:2);
         for(int i=0;i<7;i++)
         {
-            float angle=i*2*Mathf.PI/7;
+            float angle=i*2*Mathf.PI/7+.09f*Mathf.Sin(i*4.18f);
             var edge=lake+new Vector3(Mathf.Cos(angle)*(radius.x+.65f),0,Mathf.Sin(angle)*(radius.y+.65f));
             AddNode("鱼",edge);
             if(i%2==0)
@@ -359,6 +363,10 @@ public partial class WorldGame : MonoBehaviour
         AddNode("铁矿",new Vector3(55,0,5));
         AddNode("铁矿",new Vector3(59,0,-5));
 
+        foreach(var p in new[]{new Vector3(3,0,12),new Vector3(5,0,13),new Vector3(7,0,15),
+            new Vector3(11,0,13),new Vector3(13,0,10),new Vector3(15,0,11),new Vector3(15,0,8),
+            new Vector3(-6,0,-.5f),new Vector3(-9,0,-2),new Vector3(5,0,-8),new Vector3(7,0,-9)})
+            AddNode("木材",p);
         var rng=new System.Random(174);
         foreach(int region in SurfaceRegions)
         {
@@ -378,9 +386,10 @@ public partial class WorldGame : MonoBehaviour
         }
         for(int i=0;i<12;i++) AddNode("鱼",new Vector3(-46.5f,0,53+i*7));
         PopulateFrontier();
+        PlantGroves();
         CreateTreasures();
         InitializeSurfaceEnemies();
-        Shape("Mine portal",PrimitiveType.Cylinder,new Vector3(-10,.08f,-10),new Vector3(3,.15f,3),new Color(.42f,.36f,.54f));
+        Scenery("Mine entrance",new Vector3(-10,0,-10),7,3.96f);
     }
     void AddNode(string type,Vector3 p)
     {
@@ -391,7 +400,8 @@ public partial class WorldGame : MonoBehaviour
         if(type=="鱼" && InLake(p,1))
         {
             Vector2 center=InEllipse(p,LakeCenter,LakeRadius,1)?LakeCenter:SecondLakeCenter;
-            obj.transform.position+=(new Vector3(center.x,0,center.y)-p).normalized;
+            obj.transform.position+=(new Vector3(center.x,0,center.y)-p).normalized*
+                (1.58f+.56f*Mathf.Sin(p.x*4+p.z));
         }
         int hp=type=="木材"||IsOre(type)?3:1;
         var bounds=new Bounds(p+Vector3.up*.4f,Vector3.one*.4f);
@@ -418,6 +428,7 @@ public partial class WorldGame : MonoBehaviour
         foreach(var n in nodes)
             if(!n.obj.activeSelf && n.respawn>0 && Time.time>=n.respawn && (n.obstacleRadius<=0 || PlanarDistance(player.position,n.position)>n.obstacleRadius+PlayerClearance+.2f)){n.hp=n.max;n.obj.SetActive(true);n.respawn=0;}
         if(panel=="")TickCombat(dt);
+        PoseRanger(dt);
         UpdateCombatEffects(dt);
         if(panel==""&&health>0)UpdateLoot();
         UpdateRegionTravel();
@@ -428,11 +439,12 @@ public partial class WorldGame : MonoBehaviour
     }
     void UpdateCamera()
     {
-        Quaternion rotation=Quaternion.LookRotation(new Vector3(12,-18,12));
+        Quaternion rotation=ViewRotation;
         cameraRig.rotation=rotation;
         worldCamera.orthographicSize=BaseViewSize/data.zoom;
         cameraFocus=cameraInitialized?Vector3.Lerp(cameraFocus,player.position,1-Mathf.Exp(-7*Time.deltaTime)):player.position;
         // Scale the vertical offset with the view to keep the hero above the controls.
+        Shader.SetGlobalVector("_RangerFocus",player.position);
         cameraRig.position=cameraFocus+rotation*new Vector3(0,2.8f/data.zoom,-42);
         cameraInitialized=true;
     }
