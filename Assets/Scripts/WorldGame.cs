@@ -11,7 +11,7 @@ public partial class WorldGame : MonoBehaviour
         public int axeLevel=1,pickLevel=1,sickleLevel=1,rodLevel=1;
         public int copperOre,ironOre,potions;
         public bool autoAttack;
-        public int combatVersion;
+        public int combatVersion,levelVersion,dungeonVictories;
         public int strength,vitality,endurance,agility;
         public List<EquipmentItem> gear=new List<EquipmentItem>();
         public int[] gearSlots=new int[12];

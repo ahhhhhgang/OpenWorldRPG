@@ -43,7 +43,16 @@ public partial class WorldGame
         int index=TrackedQuest();
         if(index<0||Ready(index)){Tell("请先在任务中追踪目标或领取奖励");return;}
         var goal=Quests[index].goal;
-        if(underground){Tell("请先离开矿洞");return;}
+        int zone=goal==Goal.Mine?0:goal==Goal.Hydra?1:goal==Goal.Inferno?2:-1;
+        if(trial.Count>0){Tell("请先结束营地挑战");return;}
+        CancelMovement();
+        if(underground&&zone!=dungeon){
+            panel="";
+            StartGroundMovement(new Vector3(CaveX,1,0));
+            Tell("已指向蓝色出口，互动离开后再点前往");
+            return;
+        }
+        if(zone>=0&&!underground){dungeon=zone;ToggleCave();}
         panel="";
         if(goal==Goal.Wood||goal==Goal.Pick){
             if(goal==Goal.Pick&&data.wood>=4&&data.stone>=4){ApproachWorkbench();return;}
@@ -64,7 +73,8 @@ public partial class WorldGame
                 chestTarget=c;SetPath(path,point);return;
             }
         }else{
-            int region=goal==Goal.Forest?0:goal==Goal.Coast?1:goal==Goal.Desert?4:goal==Goal.Ocean?2:-1;
+            int region=zone>=0?3:goal==Goal.Forest?0:goal==Goal.Coast?1:goal==Goal.Desert?4:
+                goal==Goal.Ocean?2:goal==Goal.Stag?5:goal==Goal.Phoenix?6:goal==Goal.Dragon?7:-1;
             Enemy nearest=null;
             float min=float.MaxValue;
             foreach(var e in enemies){
@@ -73,7 +83,11 @@ public partial class WorldGame
                 float d=PlanarDistance(player.position,e.obj.transform.position);
                 if(d<min){min=d;nearest=e;}
             }
-            if(nearest!=null){StartGroundMovement(nearest.obj.transform.position+Vector3.up);return;}
+            if(nearest!=null&&TryApproach(nearest.obj.transform.position,1.9f,out var route,out var end)){
+                SetPath(route,end);
+                Tell("前往 "+EnemyName(nearest));
+                return;
+            }
         }
         Tell("当前开放区域没有可达的目标");
     }

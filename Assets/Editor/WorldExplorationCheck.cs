@@ -97,16 +97,18 @@ public static class WorldExplorationCheck
         int potions=save.potions;
         Call(game,"ClaimQuest",1);
         Require(save.gold==gold,"Locked quest paid out.");
-        Require((int)Call(game,"TrackedQuest")==5,"Side quest tracking failed.");
-        Call(game,"ClaimQuest",5);
+        Require((int)Call(game,"TrackedQuest")==13,"Side quest tracking failed.");
+        Call(game,"ClaimQuest",13);
         Require(save.gold==gold+35 && save.xp==xp+15 && save.potions==potions+1,"Side reward failed.");
         save=JsonUtility.FromJson<WorldGame.SaveData>(JsonUtility.ToJson(save));
         field.SetValue(game,save);
-        Call(game,"ClaimQuest",5);
+        Call(game,"ClaimQuest",13);
         Require(save.gold==gold+35 && (int)Call(game,"TrackedQuest")==0,"Duplicate claim after reload.");
-        for(int i=0;i<10;i++)
+        save.forest=true;
+        save.dungeonVictories=7;
+        for(int i=0;i<16;i++)
         {
-            if(i==5) continue;
+            if(i==13) continue;
             Require((bool)Call(game,"Ready",i),"Missing progress for quest "+i);
             Call(game,"ClaimQuest",i);
         }

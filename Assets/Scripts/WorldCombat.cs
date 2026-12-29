@@ -377,7 +377,8 @@ public partial class WorldGame
         DropEnemyLoot(enemy);
         var stats=Stats(enemy);
         data.gold+=stats.gold+enemy.region*2;
-        int experience=stats.xp+enemy.region*2;
+        if(enemy.boss&&enemy.region==3)data.dungeonVictories|=1<<dungeon;
+        int experience=Awardable(stats.xp+enemy.region*2);
         bool leveled=GainExperience(experience);
         if(enemy.boss&&enemy.region==0)
         {
@@ -394,7 +395,7 @@ public partial class WorldGame
         else if(enemy.boss&&enemy.region==3)Tell("秘境已通关，返回蓝色入口离开");
         else if(enemy.special!=null) Tell("击败 "+EnemyName(enemy)+"，王冠宝箱已解锁");
         else Tell("击败 "+EnemyName(enemy)+"  金币+"+(stats.gold+enemy.region*2));
-        Tell(message+"  经验+"+experience+(leveled?"  升级至 "+CharacterLevel():""));
+        Tell(message+(experience>0?"  经验+"+experience:"  已满级")+(leveled?"  升级至 "+CharacterLevel():""));
         Save();
     }
 
