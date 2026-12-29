@@ -55,8 +55,9 @@ public partial class WorldGame
         if(zone>=0&&!underground){dungeon=zone;ToggleCave();}
         panel="";
         if(goal==Goal.Wood||goal==Goal.Pick){
-            if(goal==Goal.Pick&&data.wood>=4&&data.stone>=4){ApproachWorkbench();return;}
-            string type=goal==Goal.Wood||data.wood<4?"木材":"矿石";
+            var cost=ToolUpgradeCost(1);
+            if(goal==Goal.Pick&&CanAfford(cost)){ApproachWorkbench();return;}
+            string type=goal==Goal.Wood||data.wood<cost.wood?"木材":"矿石";
             Node nearest=null;
             float min=float.MaxValue;
             foreach(var n in nodes){

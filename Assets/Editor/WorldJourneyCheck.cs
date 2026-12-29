@@ -7,9 +7,62 @@ public static class WorldJourneyCheck
 {
     const BindingFlags Flags=BindingFlags.NonPublic|BindingFlags.Instance;
     static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
+    static void CheckOpening()
+    {
+        Require(Resources.Load<Texture2D>("CampOpening")!=null,"Missing opening artwork");
+        var game=new GameObject("Opening check").AddComponent<WorldGame>();
+        object Call(string name,params object[] args)=>typeof(WorldGame).GetMethod(name,Flags).Invoke(game,args);
+        object Field(string name)=>typeof(WorldGame).GetField(name,Flags).GetValue(game);
+        Call("RequestNewAdventure");
+        Require((bool)Field("enterRequested")&&!(bool)Field("confirmNew"),"First launch required overwrite");
+        UnityEngine.Object.DestroyImmediate(game.gameObject);
+        game=new GameObject("Unreadable save check").AddComponent<WorldGame>();
+        Call("ReadOpeningSave","{");
+        Call("RequestContinue");
+        Call("RequestNewAdventure");
+        Require((bool)Field("confirmNew")&&!(bool)Field("enterRequested"),"Unreadable save silently replaced");
+        UnityEngine.Object.DestroyImmediate(game.gameObject);
+        game=new GameObject("New adventure check").AddComponent<WorldGame>();
+        var old=new WorldGame.SaveData{xp=225,gold=70,x=13,z=7,forest=true,claimedQuests=1,openedChests=1};
+        old.journey.stock=8;
+        Call("ReadOpeningSave",JsonUtility.ToJson(old));
+        Call("RequestNewAdventure");
+        Require((bool)Field("confirmNew")&&!(bool)Field("enterRequested"),"Overwrite without confirmation");
+        Call("RequestNewAdventure");
+        Require((bool)Field("enterRequested"),"Confirmed new game blocked");
+        Call("Start");
+        var save=(WorldGame.SaveData)Field("data");
+        Require(save.xp==0&&save.gold==0&&!save.forest&&save.journey.stock==0&&save.claimedQuests==0&&save.openedChests==0,"Leaked save progress");
+        Require(((Transform)Field("player")).position==Vector3.up && (int)Call("CharacterLevel")==1,"New hero spawn");
+        Require(((string)Call("TrackerLabel",0)).Contains("金箱"),"Missing first objective");
+        Call("NavigateQuest");
+        var player=(Transform)Field("player");
+        player.position=(Vector3)Field("destination");
+        Call("FinishPath");
+        Require((bool)Call("Ready",0),"First chest navigation");
+        Call("ClaimQuest",0);
+        Require((int)Call("TrackedQuest")==1&&((string)Call("TrackerLabel",1)).Contains("0/6"),"Wood objective");
+        save.questWood=save.wood=6;
+        Call("ClaimQuest",1);
+        Require(((string)Call("TrackerLabel",2)).Contains("矿石"),"Mining hint");
+        save.stone=4;
+        Call("NavigateQuest");
+        player.position=(Vector3)Field("destination");
+        Call("FinishPath");
+        Require((string)Field("panel")=="制作"&&Field("craftingSelection").ToString()=="Pickaxe","Pickaxe recipe selection");
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        game=new GameObject("Continue check").AddComponent<WorldGame>();
+        Call("ReadOpeningSave",JsonUtility.ToJson(old));
+        Call("RequestContinue");
+        save=(WorldGame.SaveData)Field("data");
+        Require((bool)Field("enterRequested")&&save.gold==70&&save.x==13&&save.journey.stock==8,"Continue lost progress");
+        Debug.Log("OPENING CHECK PASSED: confirmation, new hero, guidance, workbench and continue.");
+    }
     public static void Run()
     {
         WorldCharacterCheck.Run();
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        CheckOpening();
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var game=new GameObject("Journey check").AddComponent<WorldGame>();
         object Call(string name,params object[] args)=>typeof(WorldGame).GetMethod(name,Flags).Invoke(game,args);

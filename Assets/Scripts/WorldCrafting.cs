@@ -174,10 +174,12 @@ public partial class WorldGame
         }
     }
 
-    void OpenCrafting(ItemId selection=ItemId.Axe)
+    void OpenCrafting(ItemId? selection=null)
     {
         CancelMovement();
-        craftingSelection=selection;
+        int tracked=TrackedQuest();
+        bool needsPick=tracked>=0 && Quests[tracked].goal==Goal.Pick && !Ready(tracked);
+        craftingSelection=selection ?? (needsPick ? ItemId.Pickaxe : ItemId.Axe);
         panel="制作";
     }
 

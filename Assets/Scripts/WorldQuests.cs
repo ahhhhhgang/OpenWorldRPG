@@ -128,6 +128,28 @@ public partial class WorldGame
         return quest.title+"  "+Mathf.Min(quest.target,QuestProgress(quest.goal))+"/"+quest.target;
     }
 
+    string TrackerLabel(int index)
+    {
+        var quest=Quests[index];
+        if(Ready(index))return quest.title+"  ·  可领取奖励";
+        if(index<StoryCount && trial.Count==0)
+        {
+            if(underground && (index<3 || (quest.goal==Goal.Mine && dungeon!=0)))return "到蓝色出口互动，返回地表";
+            switch(quest.goal)
+            {
+                case Goal.Chest:return chestTarget!=null?"正在前往金箱，到达后自动开启":"点营地金箱，或点「前往」";
+                case Goal.Wood:return "点树木采集木材  "+data.questWood+"/"+quest.target;
+                case Goal.Pick:
+                    var cost=ToolUpgradeCost(1);
+                    if(data.wood<cost.wood)return "制作石质镐  ·  还需木材 ×"+(cost.wood-data.wood);
+                    if(data.stone<cost.stone)return "点岩石采矿  ·  还需矿石 ×"+(cost.stone-data.stone);
+                    return "材料齐了，点「制作」升级镐";
+                case Goal.Mine:return underground?"按住攻击，翻滚躲避守卫":"点「前往」进入矿洞挑战守卫";
+            }
+        }
+        return (index<StoryCount?"主线  ":"支线  ")+Objective(index);
+    }
+
     void DrawQuestTracker()
     {
         int tracked=TrackedQuest();
@@ -136,11 +158,9 @@ public partial class WorldGame
         bool open=InventoryButton(new Rect(494,46,184,72),ready>0?"任务  "+ready+"可领":"任务",ready>0);
         if(messageTime<=0 && tracked>=0)
         {
-            string label=(tracked<StoryCount?"主线  ":"支线  ")+Objective(tracked);
-            if(Ready(tracked)) label+="  可领取";
-            open|=InventoryButton(new Rect(20,188,530,56),label,Ready(tracked));
+            open|=InventoryButton(new Rect(20,188,530,56),TrackerLabel(tracked),Ready(tracked));
             if(InventoryButton(new Rect(558,188,142,56),Ready(tracked)?"领奖":"前往",true)){
-                if(Ready(tracked))open=true;
+                if(Ready(tracked)){ClaimQuest(tracked);return;}
                 else {CancelMovement();NavigateQuest();return;}
             }
         }

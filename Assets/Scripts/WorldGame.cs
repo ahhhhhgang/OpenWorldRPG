@@ -92,32 +92,39 @@ public partial class WorldGame : MonoBehaviour
     }
     void Start()
     {
-        if (PlayerPrefs.HasKey("world-save-v1"))
-            try { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString("world-save-v1")) ?? new SaveData(); } catch { data = new SaveData(); }
         LoadItemArt();
+        uiFont=Resources.Load<Font>("NotoSansSC");
+        if(uiFont==null) Debug.LogError("Embedded Chinese font was not loaded.");
+        Screen.orientation = ScreenOrientation.Portrait;
+        var cam = Camera.main;
+        if (cam == null) { cam = new GameObject("Main Camera").AddComponent<Camera>(); cam.tag = "MainCamera"; cam.gameObject.AddComponent<AudioListener>(); }
+        worldCamera = cam; cameraRig = cam.transform; cam.orthographic = true;
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.36f,.60f,.68f);
+        if(!Application.isPlaying){EnterWorld();return;}
+        openingArt=Resources.Load<Texture2D>("CampOpening");
+        if(PlayerPrefs.HasKey(SaveKey))ReadOpeningSave(PlayerPrefs.GetString(SaveKey));
+    }
+
+    void EnterWorld()
+    {
+        openingArt=null;
+        previousSave=null;
         NormalizeTools();
         NormalizeCombat();
         NormalizeEquipment();
         NormalizeCharacter();
         data.questWood=Mathf.Max(data.questWood,data.wood);
         health=MaxHealth();
-        uiFont=Resources.Load<Font>("NotoSansSC");
-        if(uiFont==null) Debug.LogError("Embedded Chinese font was not loaded.");
         colorBlock=new MaterialPropertyBlock();
         visuals=Resources.Load<WorldVisualAssets>("WorldVisualAssets");
         if(visuals==null || visuals.material==null) throw new InvalidOperationException("Missing world visual assets");
         PrepareArt();
         Application.targetFrameRate = 60;
-        Screen.orientation = ScreenOrientation.Portrait;
         RenderSettings.ambientLight = new Color(.55f,.62f,.68f);
         var light = new GameObject("Sun").AddComponent<Light>();
         light.type = LightType.Directional; light.intensity = 1.3f;
         light.transform.rotation = Quaternion.Euler(50,-35,0);
-        var cam = Camera.main;
-        if (cam == null) { cam = new GameObject("Main Camera").AddComponent<Camera>(); cam.tag = "MainCamera"; cam.gameObject.AddComponent<AudioListener>(); }
-        worldCamera = cam; cameraRig = cam.transform; cam.orthographic = true;
         data.zoom=data.zoom>0?Mathf.Clamp(data.zoom,.5f,2f):1f;
-        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.36f,.60f,.68f);
         CreateAdventurer(new Vector3(data.x,1,data.z));
         destinationMarker = Shape("Destination", PrimitiveType.Cylinder, Vector3.zero, new Vector3(.65f,.025f,.65f), new Color(.96f,.85f,.40f));
         destinationMarker.SetActive(false);
@@ -430,6 +437,11 @@ public partial class WorldGame : MonoBehaviour
     }
     void Update()
     {
+        if(player==null)
+        {
+            if(enterRequested){enterRequested=false;EnterWorld();}
+            return;
+        }
         float dt=Time.deltaTime;
         if(freezeFrame>0){freezeFrame-=dt;dt=0;}
         UpdateJourney(panel==""?dt:0);
@@ -512,7 +524,7 @@ public partial class WorldGame : MonoBehaviour
         if(!Application.isPlaying||player==null)return;
         Vector3 p=underground?surfacePosition:player.position;data.x=p.x;data.z=p.z;
         J.saved=DateTime.UtcNow.Ticks;
-        PlayerPrefs.SetString("world-save-v1",JsonUtility.ToJson(data));PlayerPrefs.Save();
+        PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(data));PlayerPrefs.Save();
     }
     void OnApplicationPause(bool paused){if(paused&&player!=null)Save();}
     void OnApplicationQuit(){if(player!=null)Save();}
@@ -530,6 +542,7 @@ public partial class WorldGame : MonoBehaviour
         }
         GUI.skin.label.fontSize=24; GUI.skin.button.fontSize=26; GUI.skin.box.fontSize=25;
         PrepareInventoryStyles();
+        if(player==null){DrawOpening();return;}
         DrawWeather();
         DrawLootLabels();
         DrawNotifications();
