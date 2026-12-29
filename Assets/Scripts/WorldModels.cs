@@ -235,7 +235,8 @@ public partial class WorldGame
     }
 
     const int Ink=0x24243f, Gold=0xffba45, Ivory=0xfff1c7, Jade=0x23d6bb;
-    static void Ranger(Sculpture m)
+    static void Ranger(Sculpture m)=>RangerFace(m,0);
+    static void RangerFace(Sculpture m,int face)
     {
         m.Disc(Vector3.up*.07f,new Vector2(.83f,.67f),32,(.52f,0x293539),(1,0x476044));
         m.BeginBody();
@@ -265,7 +266,7 @@ public partial class WorldGame
         Head(0x332039,0,.04f,.36f,.68f,.675f,.403f);
         Head(0xffb784,0,-.07f,.54f,.55f,.49f,.341f);
         Head(0xffdaaa,0,-.08f,.59f,.52f,.44f,.312f);
-        Head(0x8b3841,0,-.269f,.879f,.072f,.054f,.026f);
+        Head(0x8b3841,0,-.269f,.879f,face==2?.115f:.072f,face==4?.115f:.054f,.026f);
         Head(0xff8c8d,0,-.293f,.9f,.046f,.025f,.01f);
         Head(0x34202c,-.32f,.31f,.69f,.168f,.39f,.172f,-34);
         Head(0x512733,.06f,.39f,.73f,.153f,.346f,.144f,-35);
@@ -276,9 +277,13 @@ public partial class WorldGame
         Head(0xffb63c,.835f,.68f,.33f,.115f,.34f,.085f,-56,0);
         for(int side=-1;side<=1;side+=2)
         {
+            if(face==1||face==2||face==3)
+                Head(Ink,side*.214f,-.072f,.885f,.128f,.028f,.05f,side*(face==2?15:face==3?-18:0));
+            else{
             Head(Ink,side*.214f,-.072f,.862f,.108f,.159f,.058f);
             Head(0x1b9189,side*.214f,-.117f,.911f,.076f,.087f,.023f);
             Head(Ivory,side*.214f-.022f,-.022f,.923f,.038f,.044f,.022f);
+            }
             Head(0x402030,side*.235f,.097f,.852f,.143f,.041f,.044f,side*6);
             Head(0xff8284,side*.358f,-.19f,.791f,.092f,.052f,.044f);
             Head(0x34202c,side*.51f,.04f,.544f,.101f,.35f,.132f,side*12);
@@ -326,6 +331,7 @@ public partial class WorldGame
         float shadow=kind==EnemyKind.Guardian || kind==EnemyKind.Stag || kind==EnemyKind.Phoenix || kind==EnemyKind.Leviathan?1.65f:.78f;
         m.Disc(Vector3.up*.07f,Vector2.one*shadow,32,(.52f,0x293539),(1,0x45605a));
         m.BeginBody();
+        if(kind>=EnemyKind.Frog){SculptDungeon(m,kind);return;}
         if(IsShooter(kind)){SculptShooter(m,kind);return;}
         if(SculptWildlife(m,kind)) return;
         bool boar=kind==EnemyKind.Boar;

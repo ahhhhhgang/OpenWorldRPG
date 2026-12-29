@@ -62,11 +62,9 @@ public partial class WorldGame
         {
             Rect button=SkillSlot(i+1);
             float remaining=Mathf.Max(0,skillReadyAt[i]-Time.time);
-            Fill(button,PanelColor);
-            float progress=1-remaining/SkillCooldowns[i];
-            Fill(new Rect(button.x,button.yMax-5,button.width*progress,5),SkillColors[i]);
+            SkillDisc(button,remaining/SkillCooldowns[i],SkillColors[i]);
             string label=SkillNames[i];
-            if(remaining>0) label+=" "+Mathf.CeilToInt(remaining)+"秒";
+            if(remaining>0) label=Mathf.CeilToInt(remaining)+"秒";
             GUI.Label(button,label,inventoryCenter);
             if(GUI.Button(button,GUIContent.none,GUIStyle.none)) CastSkill(i);
         }
@@ -85,6 +83,7 @@ public partial class WorldGame
 
     void OnDestroy()
     {
+        if(dial!=null){if(Application.isPlaying)Destroy(dial);else DestroyImmediate(dial);}
         foreach(var mat in new[]{actorMaterial,groundMaterial})
             if(mat!=null){if(Application.isPlaying) Destroy(mat); else DestroyImmediate(mat);}
         foreach(var mat in paintMaterials.Values)
@@ -124,7 +123,7 @@ public partial class WorldGame
         for(int x=0;x<TerrainSize;x++)
         {
             Vector3 offset=new Vector3(x+y+1-TerrainSize,0,y-x)*unit;
-            terrainPixels[y*TerrainSize+x]=TerrainColor(terrainCenter+offset);
+            terrainPixels[y*TerrainSize+x]=Known(terrainCenter+offset)?TerrainColor(terrainCenter+offset):new Color(.09f,.12f,.21f);
         }
         mapTerrain.SetPixels32(terrainPixels);
         mapTerrain.Apply(false);
@@ -140,6 +139,7 @@ public partial class WorldGame
 
     void MapMarker(Vector3 position,float size,Color color)
     {
+        if(!Known(position))return;
         Vector2 point=MapPoint(position);
         Rect map=MapRect;
         float margin=size/2+2;
@@ -169,6 +169,7 @@ public partial class WorldGame
             foreach(var chest in chests)
                 if(ChestAvailable(chest))
                     MapMarker(chest.site.position,9,ChestLocked(chest)?new Color(1,.34f,.13f):new Color(1,.78f,.12f));
+            DrawDiscoveries();
             MapMarker(WorkbenchPosition,8,Color.green);
             MapMarker(new Vector3(-10,0,-10),10,Color.cyan);
         }

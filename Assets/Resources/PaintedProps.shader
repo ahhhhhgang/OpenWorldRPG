@@ -14,11 +14,16 @@ Shader "OpenWorld/PaintedProps"
             #include "UnityCG.cginc"
             sampler2D _MainTex;
             float3 _RangerFocus;
+            float4 _JourneySky;
             float4 _MainTex_TexelSize;
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 offset:TEXCOORD1; };
             v2f vert(appdata_base v)
             {
                 v2f o;
+                float3 foot=mul(unity_ObjectToWorld,v.vertex).xyz;
+                float wind=sin(_Time.y*1.7+foot.z+foot.x*.68);
+                float brush=1-smoothstep(.25,1.35,length(foot.xz-_RangerFocus.xz));
+                v.vertex.x+=saturate(v.vertex.y)*(.06*wind+.16*brush*sin(_Time.y*10));
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.uv=v.texcoord.xy;
                 float3 delta=mul(unity_ObjectToWorld,v.vertex).xyz-_RangerFocus;
@@ -49,6 +54,8 @@ Shader "OpenWorld/PaintedProps"
                 c.rgb=lerp(c.rgb,fixed3(1,.91,.85),.047);
                 // Only cut back foliage that lies in front of the hero.
                 float cover=step(.1,i.offset.z)*(1-smoothstep(.62,1.12,length(i.offset.xy)));
+                c.rgb*=lerp(half3(1,1,1),half3(.42,.52,.78),_JourneySky.x)*(1-_JourneySky.z);
+                c.rgb=lerp(c.rgb,half3(.78,.84,.89),_JourneySky.y*.36);
                 return fixed4(c.rgb,1-cover*.82);
             }
             ENDCG

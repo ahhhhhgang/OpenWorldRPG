@@ -21,6 +21,9 @@ public partial class WorldGame
     {
         switch(kind)
         {
+            case EnemyKind.Frog:case EnemyKind.Crocodile:return ItemId.Venom;
+            case EnemyKind.Ghost:return ItemId.Bone;
+            case EnemyKind.Ember:case EnemyKind.Magma:return ItemId.Stone;
             case EnemyKind.Thorn:return ItemId.Venom;
             case EnemyKind.IceWisp:return ItemId.FrostCrystal;
             case EnemyKind.Seedling:
@@ -58,6 +61,7 @@ public partial class WorldGame
         obj.transform.position=position;
         Paint(obj.transform,"Drop "+item,(int)item<25?suppliesAtlas:gearAtlas,
             b=>b.Stamp(Vector3.up*.17f,IconUV(item),.88f,.88f));
+        if(IsGear(item))Shape("Equipment beacon",PrimitiveType.Cylinder,new Vector3(0,1,0),new Vector3(.09f,1,.09f),new Color(1,.82f,.31f),obj.transform);
         groundLoot.Add(new GroundLoot{obj=obj,position=position,item=item,count=count,region=region,expires=Time.time+LootLifetime});
     }
 
@@ -120,6 +124,7 @@ public partial class WorldGame
 
     void AddLootToInventory(ItemId item,int count)
     {
+        if(Application.isPlaying){pickup=item;pickupAt=Time.time;}
         if(IsGear(item)){for(int i=0;i<count;i++)CreateGear(item);return;}
         switch(item)
         {

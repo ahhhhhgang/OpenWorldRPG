@@ -4,7 +4,7 @@ using UnityEngine;
 
 public partial class WorldGame
 {
-    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian, FrostWolf, Scorpion, Crab, Sprout, Moth, Armadillo, Ray, Stag, Phoenix, Leviathan, Seedling, IceWisp, Thorn }
+    enum EnemyKind { Slime, Wolf, Boar, Skeleton, Guardian, FrostWolf, Scorpion, Crab, Sprout, Moth, Armadillo, Ray, Stag, Phoenix, Leviathan, Seedling, IceWisp, Thorn, Frog, Crocodile, Ghost, Hydra, Ember, Magma, Inferno }
     sealed class EnemyStats
     {
         public readonly string name;
@@ -45,7 +45,14 @@ public partial class WorldGame
         new EnemyStats("深海龙君",195,13,2.1f,11,2.4f,1.6f,110,105),
         new EnemyStats("弹荚花",23,5,1.65f,8,6,2.5f,5,9),
         new EnemyStats("冰晶灵",42,9,2,9,7,2.4f,11,18),
-        new EnemyStats("毒刺仙掌",48,10,1.75f,9,6.5f,2.2f,12,19)
+        new EnemyStats("毒刺仙掌",48,10,1.75f,9,6.5f,2.2f,12,19),
+        new EnemyStats("毒蛙",35,8,2.8f,6,1.6f,1.3f,8,14),
+        new EnemyStats("鳄鱼",62,11,2.5f,7,2,1.5f,11,18),
+        new EnemyStats("幽灵",40,8,3,7,1.9f,1.4f,10,16),
+        new EnemyStats("九头蛇",220,14,1.8f,10,2.7f,1.4f,88,99),
+        new EnemyStats("火元素",45,10,3,6,1.7f,1.2f,11,17),
+        new EnemyStats("熔岩兽",72,13,2.1f,7,2,1.4f,14,20),
+        new EnemyStats("炎魔领主",250,16,2,10,2.8f,1.3f,99,110)
     };
 
     static readonly SpawnRule[] SpawnRules =
@@ -95,7 +102,7 @@ public partial class WorldGame
     EnemyStats Stats(Enemy e)=>MonsterStats[(int)e.kind];
     string EnemyName(Enemy e)
     {
-        if(e.kind!=EnemyKind.Guardian)return Stats(e).name;
+        if(e.kind!=EnemyKind.Guardian)return VariantNames[e.variant]+Stats(e).name;
         return RegionNames[e.region]+"守卫";
     }
 
@@ -164,6 +171,7 @@ public partial class WorldGame
             Vector3 pos=RandomSpawnPoint(region,attempt);
             if(!SafeSpawn(pos,region))continue;
             var kind=rule.kinds[spawnRandom.Next(rule.kinds.Length)];
+            if(region==3&&dungeon>0)kind=dungeon==1?(EnemyKind)((int)EnemyKind.Frog+spawnRandom.Next(3)):(spawnRandom.Next(2)==0?EnemyKind.Ember:EnemyKind.Magma);
             if(region==0 && CountMonsters(region)==1) kind=EnemyKind.Seedling;
             SpawnAt(pos,region,kind,false);
             return;
@@ -181,14 +189,15 @@ public partial class WorldGame
         Enemy enemy=null;
         if(!boss)
             foreach(var e in enemies)
-                if(e.region==region&&!e.boss&&e.kind==kind&&!e.obj.activeSelf){enemy=e;break;}
+                if(e.region==region&&!e.boss&&e.kind==kind&&!e.obj.activeSelf&&!trial.Contains(e)){enemy=e;break;}
 
         if(enemy==null)
         {
             enemy=new Enemy{kind=kind,region=region,boss=boss};
             enemy.obj=BuildMonster(kind);
             enemy.motion.renderer=enemy.obj.GetComponent<MeshRenderer>();
-            if(boss && kind!=EnemyKind.Guardian) enemy.special=new BossAttack{den=Array.Find(Dens,d=>d.kind==kind)};
+            if(boss && region==3&&dungeon>0)enemy.special=new BossAttack{den=new Den(3,kind,CaveX+8,7,3.5f,1.45f,dungeon==1?0x84e32d:0xff541f)};
+            else if(boss && kind!=EnemyKind.Guardian) enemy.special=new BossAttack{den=Array.Find(Dens,d=>d.kind==kind)};
             enemies.Add(enemy);
             if(region==3)cave.Add(enemy.obj);
         }
@@ -197,6 +206,10 @@ public partial class WorldGame
         enemy.home=pos;
         float multiplier=1+region*.22f;
         enemy.max=Stats(enemy).health*multiplier;
+        enemy.variant=boss||!Application.isPlaying?0:RollVariant();
+        enemy.furious=false;
+        enemy.charge=enemy.rush=enemy.statusTime=0;
+        if(enemy.variant==1)enemy.max*=1.7f;
         enemy.hp=enemy.max;
         enemy.cooldown=.5f;
         enemy.pathTimer=0;
@@ -228,10 +241,11 @@ public partial class WorldGame
             var stats=Stats(e);
             Vector3 pos=e.obj.transform.position;
             float distance=PlanarDistance(player.position,pos);
-            e.cooldown-=dt;
+            if(EnemyBehavior(e,dt,distance))continue;
+            e.cooldown-=dt*(e.furious?1.65f:1);
             e.pathTimer-=dt;
             e.motion.aiming=false;
-            bool chasing=distance<=stats.aggro&&PlanarDistance(player.position,e.home)<stats.aggro+9;
+            bool chasing=distance<=PackRange(e,stats.aggro)&&PlanarDistance(player.position,e.home)<stats.aggro+9;
             if(chasing)
             {
                 e.motion.patrolling=false;
@@ -251,6 +265,9 @@ public partial class WorldGame
                 if(e.cooldown<=0)
                 {
                     int damage=Mathf.Max(2,Mathf.RoundToInt(stats.damage*(1+e.region*.22f))-TotalDefense());
+                    if(e.variant==3)damage+=4;
+                    if(e.variant==6)damage+=9;
+                    if(e.variant==4)damage+=J.floor/2;
                     e.motion.attack=1;
                     e.cooldown=stats.interval;
                     if(IsShooter(e.kind))
@@ -258,6 +275,7 @@ public partial class WorldGame
                         FireShot(e.kind,pos,player.position,damage);
                         continue;
                     }
+                    if(roll>0)continue;
                     health-=damage;
                     AddDamageText(player.position,"-"+damage,new Color(1,.42f,.3f));
                     ShowHitEffect(player.position,new Color(1,.25f,.16f));
@@ -265,9 +283,9 @@ public partial class WorldGame
                 continue;
             }
             if(PlanarDistance(pos,target)>.3f&&PlanarDistance(player.position,pos)<25)
-                MoveEnemy(e,target,stats.speed,dt);
+                MoveEnemy(e,target,stats.speed*(e.furious?1.45f:1),dt);
         }
-        if(data.autoAttack)Attack(false);
+        if(data.autoAttack&&roll<=0)Attack(false);
         foreach(var enemy in enemies)
             if(EnemyAvailable(enemy) && PlanarDistance(enemy.obj.transform.position,player.position)<24)
                 PoseMonster(enemy,dt);
@@ -308,7 +326,7 @@ public partial class WorldGame
 
     void Attack(bool manual=true)
     {
-        if(attackTimer>0||player==null||health<=0)return;
+        if(roll>0||attackTimer>0||player==null||health<=0)return;
         int weapon=data.weapon;
         float range=weapon==3?8:weapon==1?4:2.7f;
         Enemy best=NearestTarget(range);
@@ -337,21 +355,23 @@ public partial class WorldGame
 
     void DamageEnemy(Enemy enemy,int damage,Color color)
     {
+        bool critical=Impact(enemy,ref damage,ref color);
         enemy.motion.hit=1;
         enemy.hp=Mathf.Max(0,enemy.hp-damage);
-        AddDamageText(enemy.obj.transform.position+Vector3.up*1.1f,"-"+damage,color);
+        AddDamageText(enemy.obj.transform.position+Vector3.up*1.1f,(critical?"暴击 ":"-")+damage,color);
         if(enemy.hp<=0)DefeatEnemy(enemy);
     }
 
     void DefeatEnemy(Enemy enemy)
     {
         if(!enemy.obj.activeSelf)return;
+        RewardKill(enemy);
         enemy.obj.SetActive(false);
         if(!enemy.boss) data.questKills++;
         if(enemy.special!=null)
         {
             ClearWarning(enemy.special);
-            data.defeatedBosses|=1<<enemy.region;
+            if(enemy.region!=3)data.defeatedBosses|=1<<enemy.region;
             RefreshChests();
         }
         DropEnemyLoot(enemy);
@@ -371,6 +391,7 @@ public partial class WorldGame
         }
         else if(enemy.boss&&enemy.region==4){data.desert=true;RefreshRegionGates();Tell("沙漠区域已解锁");}
         else if(enemy.boss&&enemy.region==2){data.ocean=true;RefreshRegionGates();Tell("海洋区域已解锁");}
+        else if(enemy.boss&&enemy.region==3)Tell("秘境已通关，返回蓝色入口离开");
         else if(enemy.special!=null) Tell("击败 "+EnemyName(enemy)+"，王冠宝箱已解锁");
         else Tell("击败 "+EnemyName(enemy)+"  金币+"+(stats.gold+enemy.region*2));
         Tell(message+"  经验+"+experience+(leveled?"  升级至 "+CharacterLevel():""));
@@ -385,7 +406,7 @@ public partial class WorldGame
         var root=new GameObject("Weapon effect").transform;
         root.position=from;
         root.rotation=Quaternion.LookRotation(direction);
-        Color color=weapon==4?new Color(.45f,.85f,1):new Color(1,.79f,.26f);
+        Color color=ElementColors[J.element];
         var effect=new CombatEffect{obj=root.gameObject,from=from,to=from,duration=.30f};
         if(weapon==3)
         {
@@ -395,7 +416,7 @@ public partial class WorldGame
         }
         else if(weapon==1)
         {
-            Shape("Spear thrust",PrimitiveType.Cube,new Vector3(0,.05f,1.6f),new Vector3(.20f,.18f,3.2f),new Color(.54f,.87f,1),root);
+            Shape("Spear thrust",PrimitiveType.Cube,new Vector3(0,.05f,1.6f),new Vector3(.20f,.18f,3.2f),color,root);
             Shape("Spear tip",PrimitiveType.Sphere,new Vector3(0,.05f,3.2f),Vector3.one*.38f,Color.white,root);
         }
         else if(weapon==2)
@@ -405,7 +426,7 @@ public partial class WorldGame
             for(int i=0;i<14;i++)
             {
                 float a=i*Mathf.PI*2/14;
-                Shape("Shockwave",PrimitiveType.Sphere,new Vector3(Mathf.Cos(a)*1.1f,0,Mathf.Sin(a)*1.1f),new Vector3(.32f,.18f,.32f),new Color(1,.52f,.18f),root);
+                Shape("Shockwave",PrimitiveType.Sphere,new Vector3(Mathf.Cos(a)*1.1f,0,Mathf.Sin(a)*1.1f),new Vector3(.32f,.18f,.32f),color,root);
             }
         }
         else
@@ -520,6 +541,7 @@ public partial class WorldGame
             Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
             if(screen.z<=0||ui.y<300||ui.y>ControlsTop-20)continue;
             Color color=hit.color;color.a=1-hit.elapsed/.9f;
+            damageLabel.fontSize=hit.text.StartsWith("暴击")?36+(int)(14*Mathf.Sin(Mathf.Min(1,hit.elapsed*4)*Mathf.PI)):28;
             damageLabel.normal.textColor=color;
             GUI.Label(new Rect(ui.x-65,ui.y-28,130,48),hit.text,damageLabel);
         }

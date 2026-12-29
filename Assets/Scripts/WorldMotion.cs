@@ -8,6 +8,7 @@ public partial class WorldGame
 
     void PoseRanger(float dt)
     {
+        FacePose();
         float distance=PlanarDistance(player.position,lastRangerPosition);
         lastRangerPosition=player.position;
         rangerSpeed=Mathf.MoveTowards(rangerSpeed,Mathf.Clamp01(distance/Mathf.Max(.001f,dt*4)),dt*9);
@@ -21,7 +22,8 @@ public partial class WorldGame
             return;
         }
         colorBlock.Clear();
-        colorBlock.SetVector(BodyPose,new Vector4(.11f*step*step,.014f*Mathf.Sin(Time.time*3),
+        float stretch=(1-rangerSpeed)*Mathf.Max(0,Mathf.Sin(J.clock*.72f)-.92f);
+        colorBlock.SetVector(BodyPose,new Vector4(.11f*step*step,.014f*Mathf.Sin(Time.time*3)+stretch,
             -.06f*rangerSpeed-.087f*strike,-.19f*strike));
         colorBlock.SetVector(LimbPose,new Vector4(0,.185f*step+.19f*strike,0,0));
         rangerRenderer.SetPropertyBlock(colorBlock);
@@ -149,7 +151,10 @@ public partial class WorldGame
         stretch-=.13f*charge+.11f*recoil;
         // One shared mesh per species. Only the visible pose moves, never the hit position.
         colorBlock.Clear();
-        colorBlock.SetColor("_Color",Color.white);
+        Color tint=enemy.variant==2?new Color(1.6f,1.42f,.48f):enemy.variant==3?new Color(.65f,.42f,1.4f):Color.white;
+        if(enemy.statusTime>0)tint=Color.Lerp(tint,ElementColors[enemy.ailment],.54f);
+        else if(enemy.furious)tint=new Color(1.5f,.65f,.53f);
+        colorBlock.SetColor("_Color",tint);
         colorBlock.SetFloat("_TintVertices",1);
         colorBlock.SetVector(BodyPose,new Vector4(lift,stretch,lean,lunge));
         colorBlock.SetVector(LimbPose,new Vector4(wing,step*.28f,tail,recoil*.8f));

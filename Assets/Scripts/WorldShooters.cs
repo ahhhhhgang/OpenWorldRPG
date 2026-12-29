@@ -85,6 +85,7 @@ public partial class WorldGame
             if(!SegmentClear(start,end)) shot.obj.SetActive(false);
             else if(hit)
             {
+                if(roll>0){shot.obj.SetActive(false);continue;}
                 health-=shot.damage;
                 AddDamageText(player.position,"-"+shot.damage,new Color(1,.42f,.3f));
                 ShowHitEffect(player.position,new Color(1,.25f,.16f));

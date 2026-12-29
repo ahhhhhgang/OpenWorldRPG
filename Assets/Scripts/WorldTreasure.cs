@@ -180,6 +180,7 @@ public partial class WorldGame
             return;
         }
         if(PlanarDistance(player.position,site.position)>GatherRange) return;
+        if(Application.isPlaying)ChestBurst(site.position);
         int gold=site.den==null?35:120;
         int count=site.reward==ItemId.Potion?3:1;
         AddLootToInventory(site.reward,count);

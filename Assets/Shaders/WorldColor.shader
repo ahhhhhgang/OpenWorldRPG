@@ -20,6 +20,7 @@
             #include "UnityCG.cginc"
             #include "WorldPose.cginc"
             sampler2D _Meadow;
+            float4 _JourneySky;
             fixed4 frag(v2f i) : SV_Target
             {
                 half3 n=normalize(i.normal);
@@ -49,6 +50,8 @@
                 else if(_Surface>.5)
                     color*=.94+.085*step(.51,tex2D(_Meadow,p*.14).g);
                 if(_Surface<2.5) color=lerp(color,half3(1,.86,.68),i.tint.a);
+                color*=lerp(half3(1,1,1),half3(.42,.52,.78),_JourneySky.x)*(1-_JourneySky.z);
+                color=lerp(color,half3(.78,.84,.89),_JourneySky.y*.36);
                 return fixed4(color,1);
             }
             ENDCG

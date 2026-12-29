@@ -34,6 +34,7 @@ public partial class WorldGame
         int previous=CharacterLevel();
         data.xp=(int)System.Math.Min(int.MaxValue,(long)data.xp+amount);
         if(CharacterLevel()==previous)return false;
+        Celebrate("等级提升 · Lv."+CharacterLevel());
         health=MaxHealth();
         return true;
     }

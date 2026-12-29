@@ -1,0 +1,130 @@
+﻿using UnityEngine;
+
+public partial class WorldGame
+{
+    int bookPage;
+    ItemId pickup;
+    float pickupAt=-10;
+    Texture2D dial;
+    void SkillDisc(Rect button,float remaining,Color tint)
+    {
+        if(Event.current.type!=EventType.Repaint)return;
+        var c=button.center;
+        Pill(new Rect(c.x-43,c.y-43,86,86),tint);
+        Pill(new Rect(c.x-39,c.y-39,78,78),PanelColor);
+        if(remaining<=0)return;
+        if(dial==null){
+            // A vertical strip of 32 progressively filled radial masks.
+            dial=new Texture2D(64,64*32,TextureFormat.RGBA32,false);
+            var pixels=new Color32[64*64*32];
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+                Vector2 d=new Vector2(x-31.5f,y-31.5f);
+                if(d.sqrMagnitude>961)continue;
+                int start=(int)(Mathf.Repeat(Mathf.Atan2(d.x,d.y)/(2*Mathf.PI),1)*32);
+                for(int i=start;i<32;i++)pixels[x+64*y+4096*i]=new Color32(0,0,0,144);
+            }
+            dial.SetPixels32(pixels);dial.Apply(false,true);
+        }
+        GUI.DrawTextureWithTexCoords(new Rect(c.x-39,c.y-39,78,78),dial,new Rect(0,Mathf.Clamp(Mathf.CeilToInt(remaining*32)-1,0,31)/32f,1,1/32f));
+    }
+    void ItemBook()
+    {
+        for(int i=0;i<8;i++){
+            int index=bookPage*8+i;
+            if(index>=Items.Length)break;
+            var item=Items[index];
+            float x=52+320*(i%2),y=886+55*(i/2);
+            DrawItemIcon(new Rect(x,y,44,44),item.id);
+            GUI.Label(new Rect(x+50,y,249,44),item.name+" × "+ItemCount(item.id),inventorySmall);
+        }
+    }
+    void NavigateQuest()
+    {
+        int index=TrackedQuest();
+        if(index<0||Ready(index)){Tell("请先在任务中追踪目标或领取奖励");return;}
+        var goal=Quests[index].goal;
+        if(underground){Tell("请先离开矿洞");return;}
+        panel="";
+        if(goal==Goal.Wood||goal==Goal.Pick){
+            if(goal==Goal.Pick&&data.wood>=4&&data.stone>=4){ApproachWorkbench();return;}
+            string type=goal==Goal.Wood||data.wood<4?"木材":"矿石";
+            Node nearest=null;
+            float min=float.MaxValue;
+            foreach(var n in nodes){
+                float d=PlanarDistance(player.position,n.position);
+                if(n.type==type&&n.obj.activeSelf&&Allowed(n.position)&&d<min){nearest=n;min=d;}
+            }
+            if(nearest!=null){BeginGather(nearest);return;}
+        }
+        else if(goal==Goal.Chest||goal==Goal.AllChests){
+            foreach(var c in chests){
+                if(!ChestAvailable(c)||ChestLocked(c))continue;
+                if(PlanarDistance(player.position,c.site.position)<=GatherRange){OpenChest(c);return;}
+                if(!TryApproach(c.site.position,1.7f,out var path,out var point))continue;
+                chestTarget=c;SetPath(path,point);return;
+            }
+        }else{
+            int region=goal==Goal.Forest?0:goal==Goal.Coast?1:goal==Goal.Desert?4:goal==Goal.Ocean?2:-1;
+            Enemy nearest=null;
+            float min=float.MaxValue;
+            foreach(var e in enemies){
+                if(!EnemyAvailable(e))continue;
+                if(goal==Goal.Kills?e.boss:goal==Goal.Bosses?e.special==null:!e.boss||e.region!=region)continue;
+                float d=PlanarDistance(player.position,e.obj.transform.position);
+                if(d<min){min=d;nearest=e;}
+            }
+            if(nearest!=null){StartGroundMovement(nearest.obj.transform.position+Vector3.up);return;}
+        }
+        Tell("当前开放区域没有可达的目标");
+    }
+    string celebration;
+    float celebratedAt=-10;
+    void Celebrate(string text){celebration=text;celebratedAt=Time.time;}
+    int runeStep;
+    bool RunePuzzle()
+    {
+        if(underground||J.puzzle||PlanarDistance(player.position,new Vector3(-15,0,3.6f))>3)return false;
+        int element=runeStep==0?1:runeStep==1?0:3;
+        if(J.element!=element){runeStep=0;Tell("遗迹铭文：寒冬、烈日、惊雷。依次附魔后互动");return true;}
+        if(++runeStep<3){Tell("符文 "+runeStep+"/3  ·  下一枚："+Elements[runeStep==1?0:3]);return true;}
+        J.puzzle=true;data.gold+=100;data.frostCrystal+=3;
+        ChestBurst(player.position);Celebrate("遗迹宝藏 · 冰晶 ×3  金币 +100");Save();
+        return true;
+    }
+    void DrawNotifications()
+    {
+        if(panel!="")return;
+        float age=Time.time-celebratedAt;
+        if(age<2){
+            float y=473-25*Mathf.Sin(Mathf.Min(age*4,1)*Mathf.PI);
+            Pill(new Rect(123,y,474,66),PanelColor);
+            GUI.Label(new Rect(123,y,474,66),celebration,inventoryCenter);
+        }
+        if(!underground&&!J.puzzle&&PlanarDistance(player.position,new Vector3(-15,0,3.6f))<3)
+            GUI.Label(new Rect(180,565,360,50),"遗迹机关 · 采集/互动",inventoryCenter);
+        float t=(Time.time-pickupAt)*1.4f;
+        if(t>=0&&t<1){
+            var point=Vector2.Lerp(new Vector2(360,735),new Vector2(76,1180),t);
+            point.y-=140*Mathf.Sin(Mathf.PI*t);
+            DrawItemIcon(new Rect(point.x-24,point.y-24,48,48),pickup);
+        }
+        if(!movingToTarget)return;
+        var d=MapPoint(destination)-MapPoint(player.position);
+        if(d.sqrMagnitude<.01f)return;
+        var c=new Vector2(360,732)+d.normalized*118;
+        var original=GUI.matrix;
+        GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg+90,c);
+        for(int y=0;y<14;y++)Fill(new Rect(c.x-y,c.y+y,2*y+1,2),AccentColor);
+        GUI.matrix=original;
+    }
+    void ChestBurst(Vector3 p)
+    {
+        for(int i=0;i<9;i++){
+            var root=new GameObject("Reward");
+            var end=p+new Vector3(Mathf.Sin(i*2.4f),1+i*.18f,Mathf.Cos(i*2.4f));
+            Shape("Coin",PrimitiveType.Cylinder,Vector3.zero,new Vector3(.32f,.065f,.32f),new Color(1,.75f,.1f),root.transform);
+            root.transform.position=p;
+            combatEffects.Add(new CombatEffect{obj=root,from=p,to=end,duration=.65f,growth=-.8f});
+        }
+    }
+}

@@ -94,6 +94,9 @@ public partial class WorldGame
             !Allowed(p+Vector3.forward*PlayerClearance) ||
             !Allowed(p-Vector3.forward*PlayerClearance))return false;
 
+        if(!underground&&data.journey!=null&&J.buildings!=null)
+            foreach(var b in J.buildings)
+                if((b.type<4||b.type==7)&&PlanarDistance(p,b.point)<1.65f)return false;
         if(!underground&&PlanarDistance(p,WorkbenchPosition)<1.2f+PlayerClearance)return false;
         var key=Bucket(p);
         for(int x=-1;x<=1;x++)

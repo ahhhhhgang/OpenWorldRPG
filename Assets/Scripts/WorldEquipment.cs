@@ -7,7 +7,7 @@ public partial class WorldGame
     [Serializable]
     public sealed class EquipmentItem
     {
-        public int id,item,upgrade;
+        public int id,item,upgrade,quality,power,guard,life,gem,forge;
     }
 
     enum GearSlot { MainHand,Offhand,Head,Chest,Legs,Hands,Feet,Neck,Ring1,Ring2,Charm1,Charm2 }
@@ -126,6 +126,7 @@ public partial class WorldGame
         if(!IsGear(item))throw new ArgumentException("Unknown equipment "+item);
         EnsureEquipmentStorage();
         var gear=new EquipmentItem{id=data.nextGearId++,item=(int)item};
+        if(Application.isPlaying)RollGear(gear);
         data.gear.Add(gear);
         return gear;
     }
@@ -229,25 +230,32 @@ public partial class WorldGame
         var stats=spec.stats;
         if(spec.item==ItemId.Armor)stats.defense+=item.upgrade*2;
         if(spec.item==ItemId.Charm)stats.gather+=item.upgrade;
+        stats.attack+=item.power+item.gem+item.forge;
+        stats.health+=item.life;
+        stats.defense+=item.guard;
         return stats;
     }
 
     EquipmentStats TotalEquipmentStats()
     {
         var total=new EquipmentStats();
+        int advanced=0;
         for(int i=1;i<GearSlotCount;i++)
         {
             var item=EquippedGear((GearSlot)i);
             if(item==null)continue;
+            if(FindGear((ItemId)item.item).advanced)advanced++;
             var stats=GearAttributes(item);
             total.attack+=stats.attack;total.defense+=stats.defense;total.health+=stats.health;
             total.speed+=stats.speed;total.gather+=stats.gather;
         }
+        if(advanced>=3)total.attack+=5;
+        if(advanced>=5)total.defense+=4;
         return total;
     }
 
     int MaxHealth()=>CharacterHealth()+TotalEquipmentStats().health;
-    float MoveSpeed()=>CharacterSpeed()+TotalEquipmentStats().speed;
+    float MoveSpeed()=> (J.riding?2:0)+CharacterSpeed()+TotalEquipmentStats().speed;
     int WeaponDamage()=>data.weapon==4?35:data.weapon==2?24:data.weapon==1?16:data.weapon==3?13:data.weapon==0?12:4;
     string EquippedWeaponName()=>data.weapon>=0&&data.weapon<weapons.Length?weapons[data.weapon]:"空手";
 
@@ -345,6 +353,7 @@ public partial class WorldGame
             bool worn=EquippedGear(equipmentSelection)==item;
             Rect row=new Rect(58,800+i*58,594,52);
             Fill(row,worn?SelectedColor:PanelColor);
+            Fill(new Rect(row.x,row.y,5,row.height),QualityColors[item.quality]);
             DrawItemIcon(new Rect(row.x+4,row.y+3,46,46),(ItemId)item.item);
             GUI.Label(new Rect(row.x+54,row.y,364,52),FindItem((ItemId)item.item).name+(item.upgrade>0?" +"+item.upgrade:"")+"  "+AttributesText(GearAttributes(item)),inventorySmall);
             if(InventoryButton(new Rect(row.x+423,row.y+3,167,46),worn?"已穿戴":"穿戴",worn))WearGear(item.id,equipmentSelection);

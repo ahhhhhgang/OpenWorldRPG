@@ -34,7 +34,7 @@ public partial class WorldGame
                 float angle=i*Mathf.PI*.2f;
                 ShowHitEffect(target+new Vector3(Mathf.Cos(angle)*den.radius,.45f,Mathf.Sin(angle)*den.radius),color);
             }
-            if(PlanarDistance(player.position,target)<=den.radius)
+            if(roll<=0&&PlanarDistance(player.position,target)<=den.radius)
             {
                 int damage=Mathf.Max(6,Mathf.RoundToInt(Stats(enemy).damage*3.3f)-TotalDefense());
                 health-=damage;
@@ -50,6 +50,7 @@ public partial class WorldGame
         if(attack.warning==null)
         {
             attack.warning=new GameObject("Strike zone").transform;
+            if(enemy.region==3)cave.Add(attack.warning.gameObject);
             Model(attack.warning,"Strike zone",m=>{
                 m.Ring(0xff3824,1,.065f,.19f);
                 m.Ring(0xffba45,.92f,.022f,.19f);
