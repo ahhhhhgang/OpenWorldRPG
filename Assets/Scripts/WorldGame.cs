@@ -133,6 +133,14 @@ public partial class WorldGame : MonoBehaviour
         player.rotation=Quaternion.Euler(0,215,0);
         Model(ranger,"Ranger",Ranger);
         rangerRenderer=ranger.GetComponent<MeshRenderer>();
+        var arm=new GameObject("Sword arm").transform;
+        arm.SetParent(ranger,false);
+        Model(arm,"Sword arm",SwordArm);
+        swordRenderer=arm.GetComponent<MeshRenderer>();
+        var freeArm=new GameObject("Free arm").transform;
+        freeArm.SetParent(ranger,false);
+        Model(freeArm,"Free arm",FreeArm);
+        freeRenderer=freeArm.GetComponent<MeshRenderer>();
         lastRangerPosition=position;
         RefreshRelics();
     }
@@ -229,6 +237,7 @@ public partial class WorldGame : MonoBehaviour
         movingToTarget=false;
         waypoints.Clear();
         waypointIndex=0;
+        if(gathering) EndToolPose();
         gatherTarget=null;
         workbenchRequested=false;
         chestTarget=null;

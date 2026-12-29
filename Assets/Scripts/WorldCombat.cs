@@ -315,7 +315,7 @@ public partial class WorldGame
         if(best==null){if(manual)Tell("攻击范围内没有敌人");return;}
         attackTimer=weapon==2?1.05f:weapon==3?.75f:.55f;
         Vector3 direction=best.obj.transform.position-player.position;direction.y=0;
-        if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
+        if(!gathering && direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
         rangerSwing=1;
         ShowWeaponEffect(weapon,player.position,best.obj.transform.position);
         DamageEnemy(best,TotalAttack(),new Color(1,.83f,.30f));
@@ -461,23 +461,58 @@ public partial class WorldGame
         combatEffects.Clear();damageTexts.Clear();
     }
 
+    static void Pill(Rect rect,Color tint)
+    {
+        if(rect.width<=0) return;
+        GUI.DrawTexture(rect,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,tint,0,
+            Mathf.Min(rect.height,rect.width)*.5f);
+    }
+
+    void DrawEnemyHealth(Enemy enemy,Vector2 anchor)
+    {
+        bool boss=enemy.boss;
+        float width=boss?128:76;
+        float height=boss?14:10;
+        float left=anchor.x-width*.5f,top=anchor.y-height-7;
+        float ratio=Mathf.Clamp01(enemy.hp/enemy.max);
+        Color ink=new Color(.19f,.125f,.245f,.91f);
+        Color rim=boss?new Color(1,.807f,.343f):new Color(1,.955f,.881f);
+        Color coral=boss?new Color(.79f,.31f,.86f):new Color(1,.36f,.46f);
+        Pill(new Rect(left-1,top, width+2,height+2),ink);
+        Pill(new Rect(left,top,width,height),rim);
+        Pill(new Rect(left+1.5f,top+1.5f,width-3,height-3),new Color(.305f,.216f,.345f));
+        float fill=(width-4)*ratio;
+        Pill(new Rect(left+2,top+2,fill,height-4),coral);
+        Pill(new Rect(left+4,top+2.5f,fill-4,2),new Color(1,1,1,.4f));
+        if(boss)
+            for(int i=1;i<4;i++) Fill(new Rect(left+width*i/4,top+2,1.5f,height-4),ink);
+        var title=new Rect(anchor.x-84,top-25,168,25);
+        monsterLabel.normal.textColor=ink;
+        string name=EnemyName(enemy);
+        GUI.Label(title,name,monsterLabel);
+        title.y-=1.7f;
+        monsterLabel.normal.textColor=boss?rim:Color.white;
+        GUI.Label(title,name,monsterLabel);
+    }
+
     void DrawCombatHUD()
     {
         if(monsterLabel==null)
         {
-            monsterLabel=new GUIStyle(GUI.skin.label){font=uiFont,fontSize=18,alignment=TextAnchor.MiddleCenter};
+            monsterLabel=new GUIStyle(GUI.skin.label){font=uiFont,fontSize=17,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
             damageLabel=new GUIStyle(monsterLabel){fontSize=28,fontStyle=FontStyle.Bold};
         }
         foreach(var e in enemies)
         {
-            if(!EnemyAvailable(e)||PlanarDistance(player.position,e.obj.transform.position)>Mathf.Max(16,16/data.zoom))continue;
-            Vector3 screen=worldCamera.WorldToScreenPoint(e.obj.transform.position+Vector3.up*ModelScale*(e.special!=null?4.4f:e.boss?3.9f:2.3f));
+            if(!EnemyAvailable(e)) continue;
+            float distance=PlanarDistance(player.position,e.obj.transform.position);
+            if(distance>Mathf.Max(16,16/data.zoom)) continue;
+            if(!e.boss && e.hp>=e.max && distance>Stats(e).aggro) continue;
+            float head=e.special!=null?4.95f:e.boss?4.5f:e.kind==EnemyKind.Slime?1.95f:2.97f;
+            Vector3 screen=worldCamera.WorldToScreenPoint(e.obj.transform.position+Vector3.up*ModelScale*head);
             Vector2 ui=ToUI(new Vector2(screen.x,screen.y));
             if(screen.z<=0||ui.x<0||ui.x>720||ui.y<300||ui.y>ControlsTop-20)continue;
-            monsterLabel.normal.textColor=e.boss?new Color(1,.73f,.32f):Color.white;
-            GUI.Label(new Rect(ui.x-90,ui.y-26,180,26),EnemyName(e),monsterLabel);
-            Fill(new Rect(ui.x-48,ui.y,96,9),new Color(.12f,.12f,.12f,.88f));
-            Fill(new Rect(ui.x-48,ui.y,96*Mathf.Clamp01(e.hp/e.max),9),new Color(.88f,.24f,.19f));
+            DrawEnemyHealth(e,ui);
         }
         foreach(var hit in damageTexts)
         {

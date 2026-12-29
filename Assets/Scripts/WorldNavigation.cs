@@ -317,6 +317,7 @@ public partial class WorldGame
         gatherElapsed=0;
         gatherDuration=ResourceGatherTime(gatherTarget.type);
         gathering=true;
+        StartToolPose();
     }
 
     void TickGather(float dt)
@@ -364,14 +365,11 @@ public partial class WorldGame
         Vector2 ui=ToUI(new Vector2(point.x,point.y));
         float x=Mathf.Clamp(ui.x-130,20,440);
         float y=Mathf.Clamp(ui.y+58,250,ControlsTop-78);
-        GUI.Box(new Rect(x,y,260,68),"采集中 "+gatherTarget.type);
+        Pill(new Rect(x+9,y,242,60),new Color(.125f,.12f,.215f,.88f));
+        DrawItemIcon(new Rect(x+25,y+10,39,39),(ItemId)((int)ItemId.Axe+(int)workingTool));
+        GUI.Label(new Rect(x+60,y+2,170,34),GatherVerbs[(int)workingTool]+" · "+gatherTarget.type,inventoryCenter);
         float progress=Mathf.Clamp01(gatherElapsed/gatherDuration);
-        Color previous=GUI.color;
-        GUI.color=new Color(.17f,.24f,.22f);
-        GUI.DrawTexture(new Rect(x+12,y+44,236,12),Texture2D.whiteTexture);
-        GUI.color=new Color(.65f,.85f,.28f);
-        GUI.DrawTexture(new Rect(x+12,y+44,236*progress,12),Texture2D.whiteTexture);
-        GUI.color=previous;
+        Pill(new Rect(x+70,y+39,152,8),new Color(.29f,.29f,.375f));
+        Pill(new Rect(x+70,y+39,152*progress,8),new Color(.45f,.93f,.74f));
     }
 }
-

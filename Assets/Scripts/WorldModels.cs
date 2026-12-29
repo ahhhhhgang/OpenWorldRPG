@@ -256,7 +256,7 @@ public partial class WorldGame
         void Head(int color,float x,float y,float z,float w,float h,float d,float angle=0,float taper=.8f)
         {
             var p=Quaternion.Euler(-29,0,0)*new Vector3(x,y,z)+Vector3.up*1.96f;
-            m.Part(color,p.x,p.y,p.z,w,h,d,angle,taper,9,-29);
+            m.Part(color,p.x*1.115f,p.y+.035f,p.z*1.065f,w*1.115f,h*1.04f,d*1.065f,angle,taper,9,-29);
         }
         Head(0x095568,0,.04f,-.17f,.767f,.78f,.74f);
         Head(0x148a87,-.16f,.34f,-.36f,.65f,.68f,.55f,22,.46f);
@@ -265,7 +265,8 @@ public partial class WorldGame
         Head(0x332039,0,.04f,.36f,.68f,.675f,.403f);
         Head(0xffb784,0,-.07f,.54f,.55f,.49f,.341f);
         Head(0xffdaaa,0,-.08f,.59f,.52f,.44f,.312f);
-        Head(0x371e2b,0,-.29f,.878f,.086f,.021f,.025f);
+        Head(0x8b3841,0,-.269f,.879f,.072f,.054f,.026f);
+        Head(0xff8c8d,0,-.293f,.9f,.046f,.025f,.01f);
         Head(0x34202c,-.32f,.31f,.69f,.168f,.39f,.172f,-34);
         Head(0x512733,.06f,.39f,.73f,.153f,.346f,.144f,-35);
         Head(0x382032,.34f,.34f,.69f,.142f,.33f,.15f,36);
@@ -275,19 +276,36 @@ public partial class WorldGame
         Head(0xffb63c,.835f,.68f,.33f,.115f,.34f,.085f,-56,0);
         for(int side=-1;side<=1;side+=2)
         {
-            Head(Ink,side*.214f,-.072f,.862f,.09f,.144f,.051f);
-            Head(0x1b9189,side*.214f,-.113f,.90f,.055f,.077f,.019f);
-            Head(Ivory,side*.214f-.022f,-.022f,.912f,.028f,.036f,.018f);
-            Head(0x402030,side*.235f,.097f,.852f,.143f,.041f,.044f,side*13);
-            Head(0xf18465,side*.357f,-.192f,.78f,.079f,.04f,.036f);
+            Head(Ink,side*.214f,-.072f,.862f,.108f,.159f,.058f);
+            Head(0x1b9189,side*.214f,-.117f,.911f,.076f,.087f,.023f);
+            Head(Ivory,side*.214f-.022f,-.022f,.923f,.038f,.044f,.022f);
+            Head(0x402030,side*.235f,.097f,.852f,.143f,.041f,.044f,side*6);
+            Head(0xff8284,side*.358f,-.19f,.791f,.092f,.052f,.044f);
             Head(0x34202c,side*.51f,.04f,.544f,.101f,.35f,.132f,side*12);
             m.Part(Ink,side*.22f,.421f,.03f,.18f,.37f,.18f,joint:Joint.Leg);
             m.Part(0x60322b,side*.239f,.206f,.114f,.209f,.22f,.292f,joint:Joint.Leg);
             m.Part(0xbd6938,side*.239f,.342f,.105f,.215f,.092f,.218f,joint:Joint.Leg);
-            m.Part(0xffdb9c,side*.53f,1.035f,.05f,.164f,.29f,.182f,side*19,joint:Joint.Arm);
-            m.Part(0x803824,side*.645f,.842f,.19f,.17f,.219f,.17f,side*18,joint:Joint.Arm);
-            m.Part(Gold,side*.614f,.95f,.17f,.176f,.058f,.174f,side*18,joint:Joint.Arm);
+
         }
+    }
+
+    static void RangerArm(Sculpture m,int side)
+    {
+        m.Part(0xffdb9c,side*.53f,1.035f,.05f,.164f,.29f,.182f,side*19,joint:Joint.Arm);
+        m.Part(0x803824,side*.645f,.842f,.19f,.17f,.219f,.17f,side*18,joint:Joint.Arm);
+        m.Part(Gold,side*.614f,.95f,.17f,.176f,.058f,.174f,side*18,joint:Joint.Arm);
+    }
+
+    static void FreeArm(Sculpture m)
+    {
+        m.BeginBody();
+        RangerArm(m,1);
+    }
+
+    static void SwordArm(Sculpture m)
+    {
+        m.BeginBody();
+        RangerArm(m,-1);
         m.Part(0x60312a,-.81f,.89f,.33f,.067f,.37f,.067f,29,joint:Joint.Arm);
         m.Part(Gold,-.901f,1.058f,.33f,.348f,.088f,.091f,29,joint:Joint.Arm);
         m.Part(0xbadfee,-1.279f,1.77f,.33f,.175f,.902f,.086f,29,0,4,joint:Joint.Arm);
@@ -379,8 +397,8 @@ public partial class WorldGame
             switch(kind)
             {
                 case EnemyKind.Slime:
-                    m.Part(Ink,s*.25f,.79f,-.61f,.10f,.166f,.086f,0,.97f);
-                    m.Part(Ivory,s*.25f-.02f,.73f,-.672f,.032f,.033f,.018f);
+                    m.Part(Ink,s*.25f,.79f,-.61f,.119f,.18f,.091f,0,.97f);
+                    m.Part(Ivory,s*.25f-.02f,.84f,-.7f,.039f,.046f,.019f);
                     m.Part(0xff917c,s*.42f,.56f,-.5f,.11f,.05f,.08f);
                     break;
                 case EnemyKind.Guardian:
@@ -418,8 +436,9 @@ public partial class WorldGame
                         m.Part(boar?0xab4836:Ivory,s*.52f,1.096f-k*.15f,-.91f+k*.12f,.154f,.341f,.19f,-s*62,0,6,30);
                     }
                     if(!boar) m.Part(Ivory,s*.159f,.871f,-1.506f,.059f,.168f,.046f,178,0);
-                    m.Part(Ink,s*.28f,1.29f,-1.27f,.12f,.135f,.095f);
-                    m.Part(Ivory,s*.28f-.025f,1.33f,-1.353f,.034f,.038f,.024f);
+                    m.Part(Ink,s*.28f,1.29f,-1.27f,.137f,.153f,.106f);
+                    m.Part(0xff9798,s*.43f,1.15f,-1.206f,.103f,.054f,.044f);
+                    m.Part(Ivory,s*.28f-.025f,1.33f,-1.368f,.047f,.052f,.027f);
                     for(int i=-1;i<=1;i+=2) m.Part(Ink,s*.36f,.35f,.53f*i+.18f,.19f,.38f,.2f,joint:Joint.Leg);
                     if(boar) m.Part(Ivory,s*.447f,1.23f,-1.40f,.137f,.491f,.149f,-s*22,0,6,-14);
                     if(frost) m.Part(0x30b1ff,s*.45f,1.4f,.2f,.23f,.69f,.27f,-s*25,0);

@@ -63,6 +63,8 @@ public static class WorldNavigationCheck
                 Vector3.Distance((Vector3)type.GetField("position").GetValue(node),new Vector3(-3,0,5))<.05f){tree=node;break;}
         }
         Require(tree!=null,"Starting tree was not generated.");
+        CheckToolPoses(game,player);
+        player.position=new Vector3(0,1,0);
         Call(game,"BeginGather",tree);
         Require((bool)Get(game,"movingToTarget"),"Resource tap should start navigation.");
         var gatherPath=(List<Vector3>)Get(game,"waypoints");
@@ -79,6 +81,44 @@ public static class WorldNavigationCheck
         Require(!((GameObject)tree.GetType().GetField("obj").GetValue(tree)).activeSelf,"Harvested node remained active.");
         Require(!(bool)Get(game,"gathering"),"Gather state did not complete.");
         Debug.Log("NAVIGATION CHECK PASSED: lake route, blocked gate, expanded map, gather route and wood reward.");
+    }
+
+    static void CheckToolPoses(WorldGame game,Transform player)
+    {
+        int count=0;
+        foreach(string resource in new[]{"木材","矿石","药草","鱼"})
+        {
+            foreach(var node in (IEnumerable)Get(game,"nodes"))
+            {
+                var type=node.GetType();
+                if((string)type.GetField("type").GetValue(node)!=resource) continue;
+                var pos=(Vector3)type.GetField("position").GetValue(node);
+                if(!(bool)Call(game,"Allowed",pos)) continue;
+                var prop=((GameObject)type.GetField("obj").GetValue(node)).transform;
+                Vector3 original=prop.position;
+                var rotation=prop.rotation;
+                player.position=pos+new Vector3(0,1,1.8f);
+                Call(game,"BeginGather",node);
+                var grip=(Transform)Get(game,"workGrip");
+                var sword=(MeshRenderer)Get(game,"swordRenderer");
+                Require(grip.gameObject.activeSelf&&!sword.enabled&&(int)Get(game,"workingTool")==count,
+                    "Wrong tool for "+resource);
+                var start=grip.rotation;
+                float time=(float)Get(game,"gatherDuration");
+                Call(game,"TickGather",time*(count==2?.315f:count==3?.55f:.21f));
+                Call(game,"PoseRanger",.016f);
+                Require(Quaternion.Angle(start,grip.rotation)>15,"Missing swing for "+resource);
+                if(count==3) Require(((Transform)Get(game,"floatBob")).gameObject.activeSelf,"Missing bobber");
+                Call(game,"CancelMovement");
+                Require(!grip.gameObject.activeSelf&&sword.enabled&&prop.position==original&&prop.rotation==rotation,
+                    "Incomplete gather cleanup for "+resource);
+                if(count==3) Require(!((Transform)Get(game,"fishingLine")).gameObject.activeSelf,"Line still visible");
+                count++;
+                break;
+            }
+        }
+        Require(count==4,"Some tools not exercised.");
+        Debug.Log("TOOL POSE CHECK PASSED: axe, pickaxe, sickle, rod, cancellation.");
     }
 
     static Vector3 FindWalkable(WorldGame game,Vector3 point)
