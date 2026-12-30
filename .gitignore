@@ -1,45 +1,45 @@
-# # Tuanjie / Unity generated directories
-# /[Ll]ibrary/
-# /[Tt]emp/
-# /[Oo]bj/
-# /[Ll]ogs/
-# /[Uu]ser[Ss]ettings/
-# /[Bb]uild/
-# /[Bb]uilds/
-# /TextToolDatas/
+# Tuanjie / Unity generated directories
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/TextToolDatas/
 
-# # Generated IDE files and caches
-# /.vs/
-# /.idea/
-# /.vscode/*
-# !/.vscode/tasks.json
-# !/.vscode/extensions.json
-# *.csproj
-# *.sln
-# *.suo
-# *.user
-# *.userprefs
-# *.pidb
-# *.booproj
-# *.opendb
-# *.VC.db
+# Generated IDE files and caches
+/.vs/
+/.idea/
+/.vscode/*
+!/.vscode/tasks.json
+!/.vscode/extensions.json
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.opendb
+*.VC.db
 
-# # Build logs, diagnostics, and desktop artifacts
-# *.log
-# /minigame-api.txt
-# /world-render-check.png
-# .DS_Store
-# Thumbs.db
-# Desktop.ini
+# Build logs, diagnostics, and desktop artifacts
+*.log
+/minigame-api.txt
+/world-render-check.png
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# # Local credentials and signing files
-# .env
-# .env.*
-# !.env.example
-# *.keystore
-# *.jks
-# *.p12
-# *.pfx
-# *.pem
-# *.key
-# project.private.config.json
+# Local credentials and signing files
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+project.private.config.json
