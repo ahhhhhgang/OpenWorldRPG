@@ -33,7 +33,8 @@ public partial class WorldGame
             bool area=index==0;
             float range=area?5:9;
             Enemy target=NearestTarget(range);
-            if(target==null){Tell("攻击范围内没有敌人");return;}
+            if(!area && target==null){Tell("攻击范围内没有敌人");return;}
+            BeginStrike(target!=null?target.obj.transform.position:player.position+player.forward,area);
             int damage=TotalAttack()*(area?2:3);
             if(area)
             {
@@ -60,20 +61,80 @@ public partial class WorldGame
     {
         for(int i=0;i<SkillNames.Length;i++)
         {
-            Rect button=SkillSlot(i+1);
+            Rect button=SkillSlot(i);
             float remaining=Mathf.Max(0,skillReadyAt[i]-Time.time);
-            SkillDisc(button,remaining/SkillCooldowns[i],SkillColors[i]);
+            Rounded(button,CardColor,12);
+            SkillDisc(new Rect(button.x+5,button.y+3,80,80),remaining/SkillCooldowns[i],SkillColors[i],i);
             string label=SkillNames[i];
             if(remaining>0) label=Mathf.CeilToInt(remaining)+"秒";
-            GUI.Label(button,label,inventoryCenter);
+            GUI.Label(new Rect(button.x+86,button.y,76,86),label,inventoryCenter);
             if(GUI.Button(button,GUIContent.none,GUIStyle.none)) CastSkill(i);
         }
     }
 
+    bool defeated;
+    int lostGold;
+    void DefeatHero()
+    {
+        if(defeated)return;
+        defeated=true;
+        health=0;
+        TickTrials(0);
+        ClearCombatEffects();
+        CancelMovement();
+        roll=rollReady=shake=freezeFrame=rangerSwing=attackTimer=0;
+        combo=streak=0;chainTime=killTime=0;
+        panel="";
+        tapFinger=-1;
+        pinchDistance=0;
+        lostGold=Mathf.Min(5,data.gold);
+        data.gold-=lostGold;
+        ranger.localRotation=Quaternion.Euler(0,0,78);
+        Save();
+    }
+
+    void ReviveHero()
+    {
+        if(!defeated)return;
+        if(underground)ToggleCave();
+        player.position=lastRangerPosition=Vector3.up;
+        ranger.localRotation=Quaternion.identity;
+        cameraInitialized=false;
+        health=MaxHealth();
+        defeated=false;
+        UpdateRegionTravel();
+        UpdateSeason();
+        UpdateCamera();
+        Tell("已在营地复苏，生命恢复");
+        Save();
+    }
+
+    void DrawDefeat()
+    {
+        Fill(new Rect(0,0,720,1280),new Color(.085f,.035f,.105f,.72f));
+        Frame(new Rect(72,312,576,404),PanelColor,new Color(.90f,.52f,.37f));
+        DrawItemIcon(new Rect(311,336,98,98),ItemId.Bone);
+        GUI.Label(new Rect(84,436,552,66),"你倒下了",openingTitle??inventoryCenter);
+        GUI.Label(new Rect(84,517,552,50),"遗失金币 ×"+lostGold+"    背包与任务进度已保留",inventoryCenter);
+        if(InventoryButton(new Rect(141,597,438,82),"返回营地 · 恢复全部生命",true))ReviveHero();
+    }
+
+    void DrawHeroHealth()
+    {
+        if(Event.current.type!=EventType.Repaint)return;
+        var p=worldCamera.WorldToScreenPoint(ranger.position+Vector3.up*3.15f);
+        var at=ToUI(new Vector2(p.x,p.y));
+        float x=at.x-63,y=at.y-16;
+        Pill(new Rect(x-2,y-2,130,19),new Color(.09f,.09f,.18f));
+        Pill(new Rect(x,y,126,15),TextColor);
+        Pill(new Rect(x+2,y+2,122,11),PanelColor);
+        Pill(new Rect(x+2,y+2,122*Mathf.Clamp01(health/MaxHealth()),11),new Color(.24f,.90f,.55f));
+    }
+
     bool wideMap;
     Rect MapRect => wideMap ? new Rect(20,257,316,316) : new Rect(20,257,174,174);
-    float MapRadius => underground ? 20 : wideMap ? 205 : 32;
-    const int TerrainSize=160;
+    float MapRadius => underground ? 20 : wideMap ? 272 : 32;
+    const int TerrainSize=112;
     Vector3 MapCenter => wideMap && !underground ? Vector3.zero : player.position;
     readonly Color32[] terrainPixels=new Color32[TerrainSize*TerrainSize];
     Texture2D mapTerrain;
@@ -83,6 +144,7 @@ public partial class WorldGame
 
     void OnDestroy()
     {
+        if(portrait!=null){portrait.Release();if(Application.isPlaying)Destroy(portrait);else DestroyImmediate(portrait);}
         if(dial!=null){if(Application.isPlaying)Destroy(dial);else DestroyImmediate(dial);}
         foreach(var mat in new[]{actorMaterial,groundMaterial})
             if(mat!=null){if(Application.isPlaying) Destroy(mat); else DestroyImmediate(mat);}
@@ -111,7 +173,7 @@ public partial class WorldGame
         int unlocks=(data.forest?1:0)|(data.coast?2:0)|(data.desert?4:0)|(data.ocean?8:0);
         float step=2*MapRadius/TerrainSize;
         if(mapTerrain!=null && terrainRadius==MapRadius && terrainUnlocks==unlocks &&
-           PlanarDistance(terrainCenter,MapCenter)<step) return;
+           PlanarDistance(terrainCenter,MapCenter)<Mathf.Max(step,1.25f)) return;
         if(mapTerrain==null)
             mapTerrain=new Texture2D(TerrainSize,TerrainSize,TextureFormat.RGBA32,false);
         terrainCenter=MapCenter;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 public partial class WorldGame
 {
-    const int Extent=224;
+    const int Extent=288;
     const int Span=2*Extent+1;
     readonly sbyte[] biomes=new sbyte[Span*Span];
     readonly Color32[] groundColors=new Color32[Span*Span];
@@ -16,7 +16,8 @@ public partial class WorldGame
     }
 
     static readonly Vector3[] Islands={
-        new Vector3(-119,0,77),new Vector3(-78,0,117),new Vector3(-74,0,69)
+        new Vector3(-119,0,77),new Vector3(-78,0,117),new Vector3(-74,0,69),
+        new Vector3(-192,0,114),new Vector3(-103,0,194),new Vector3(-156,0,151)
     };
 
     static float IslandHeight(float x,float z)
@@ -45,7 +46,7 @@ public partial class WorldGame
             int cell=Cell(x,z);
             float u=x-7*Mathf.Sin(z*.081f)+3*Mathf.Sin(z*.19f+x*.041f);
             float v=z+8*Mathf.Sin(x*.071f)+3*Mathf.Sin(x*.17f-z*.047f);
-            float shore=185-Mathf.Sqrt(u*u+v*v)+9*Mathf.Sin(x*.052f+z*.031f)
+            float shore=249-Mathf.Sqrt(u*u+v*v)+9*Mathf.Sin(x*.052f+z*.031f)
                         +5*Mathf.Cos(z*.105f-x*.069f)+3*Mathf.Sin(z*.24f+x*.16f);
             if(shore < -15){biomes[cell]=-1;groundColors[cell]=deep;continue;}
             int nearest=0;
@@ -95,6 +96,34 @@ public partial class WorldGame
         MarkBorders();
     }
 
+    // Only the parents are culled. Node.activeSelf still records harvest state
+    // so off-screen routes, quest targets and respawn checks stay valid.
+    readonly Dictionary<Vector2Int,GameObject> sceneryChunks=new Dictionary<Vector2Int,GameObject>();
+    static Vector2Int ChunkAt(Vector3 p)=>new Vector2Int(Mathf.FloorToInt(p.x/32),Mathf.FloorToInt(p.z/32));
+    Vector2Int lastChunk=new Vector2Int(int.MinValue,0);
+    int lastRadius;
+    void GroupScenery(Transform item,Vector3 center)
+    {
+        var id=ChunkAt(center);
+        if(!sceneryChunks.TryGetValue(id,out var chunk)){
+            chunk=new GameObject("Landscape "+id);
+            sceneryChunks.Add(id,chunk);
+        }
+        item.SetParent(chunk.transform,false);
+    }
+
+    void ShowNearbyScenery(Vector3 focus,int radius)
+    {
+        var id=ChunkAt(focus);
+        if(id==lastChunk&&radius==lastRadius)return;
+        lastChunk=id;lastRadius=radius;
+        foreach(var pair in sceneryChunks)
+        {
+            bool show=Mathf.Abs(pair.Key.x-id.x)<=radius && Mathf.Abs(pair.Key.y-id.y)<=radius;
+            if(show!=pair.Value.activeSelf)pair.Value.SetActive(show);
+        }
+    }
+
     void TerrainTile(int x,int z)
     {
         const int n=17;
@@ -116,6 +145,7 @@ public partial class WorldGame
         var mesh=new Mesh{name="Coastal terrain",vertices=vertices,colors32=colors,triangles=indices};
         mesh.RecalculateNormals();
         var tile=new GameObject(mesh.name);
+        GroupScenery(tile.transform,new Vector3(x+16,0,z+16));
         tile.AddComponent<MeshFilter>().sharedMesh=mesh;
         var renderer=tile.AddComponent<MeshRenderer>();
         renderer.sharedMaterial=groundMaterial;
@@ -130,8 +160,8 @@ public partial class WorldGame
     void PopulateFrontier()
     {
         var rng=new System.Random(8135);
-        for(int x=-204;x<204;x+=10)
-        for(int z=-204;z<204;z+=10)
+        for(int x=-264;x<264;x+=10)
+        for(int z=-264;z<264;z+=10)
         {
             var p=new Vector3(x+rng.Next(1,9),0,z+rng.Next(1,9));
             int r=SurfaceRegion(p);

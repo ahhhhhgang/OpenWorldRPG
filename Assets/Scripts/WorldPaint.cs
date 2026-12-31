@@ -129,6 +129,22 @@ public partial class WorldGame
     {
         // Each tree still participates in gathering, respawn and pathfinding.
         var rng=new System.Random(911);
+        var occupied=new Dictionary<Vector2Int,List<Vector3>>();
+        void Remember(Vector3 p)
+        {
+            var cell=Bucket(p);
+            if(!occupied.TryGetValue(cell,out var group))occupied[cell]=group=new List<Vector3>();
+            group.Add(p);
+        }
+        bool Clear(Vector3 p)
+        {
+            var cell=Bucket(p);
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)
+                if(occupied.TryGetValue(cell+new Vector2Int(x,z),out var group))
+                    foreach(var other in group)if((other-p).sqrMagnitude<4.6f)return false;
+            return true;
+        }
+        foreach(var node in nodes)Remember(node.position);
         int original=nodes.Count;
         for(int n=0;n<original;n++)
         {
@@ -144,10 +160,7 @@ public partial class WorldGame
                 Vector3 p=origin+new Vector3(Mathf.Cos(a)*2.38f,0,Mathf.Sin(a)*2.38f);
                 if(OnRoad(p) || InLake(p,1.55f) || SurfaceRegion(p)!=region ||
                     NearGuardianSpawn(p) || NearTreasure(p) || PlanarDistance(p,new Vector3(-10,0,-10))<5) continue;
-                bool clear=true;
-                foreach(var existing in nodes)
-                    if((existing.position-p).sqrMagnitude<4.6f){clear=false;break;}
-                if(clear) AddNode("木材",p);
+                if(Clear(p)){AddNode("木材",p);Remember(p);}
             }
         }
     }

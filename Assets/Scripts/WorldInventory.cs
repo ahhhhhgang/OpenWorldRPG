@@ -227,9 +227,37 @@ public partial class WorldGame
         GUI.color=previous;
     }
 
+    static readonly Color Brass=new Color(.97f,.77f,.39f);
+    static readonly Color Trim=new Color(.28f,.43f,.43f);
+    static void Rounded(Rect rect,Color color,float radius)
+    {
+        if(Event.current.type==EventType.Repaint)
+            GUI.DrawTexture(rect,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,color,0,radius);
+    }
+    static void Frame(Rect rect,Color color,Color edge)
+    {
+        Rounded(rect,edge,16);
+        Rounded(new Rect(rect.x+2,rect.y+2,rect.width-4,rect.height-4),color,14);
+    }
+    void PageHeader(string title,ItemId emblem)
+    {
+        Fill(new Rect(0,248,720,1032),new Color(.02f,.04f,.09f,.56f));
+        Frame(new Rect(18,258,684,990),PanelColor,Trim);
+        Rounded(new Rect(35,272,650,66),CardColor,14);
+        DrawItemIcon(new Rect(50,276,56,56),emblem);
+        GUI.Label(new Rect(120,272,258,66),title,inventoryTitle);
+        Pill(new Rect(122,332,76,4),Brass);
+    }
+    void ItemTile(Rect card,ItemId id,bool active)
+    {
+        Frame(card,active?SelectedColor:CardColor,active?Brass:Trim);
+        Pill(new Rect(card.x+8,card.y+card.height/2-32,64,64),new Color(.065f,.14f,.18f));
+        DrawItemIcon(new Rect(card.x+10,card.y+card.height/2-30,60,60),id);
+    }
+    readonly List<ItemDefinition> visibleItems=new List<ItemDefinition>();
     bool InventoryButton(Rect rect,string label,bool active)
     {
-        Fill(rect,active?AccentColor:CardColor);
+        Rounded(rect,active?AccentColor:CardColor,12);
         var previous=inventoryCenter.normal.textColor;
         inventoryCenter.normal.textColor=active?PanelColor:TextColor;
         GUI.Label(rect,label,inventoryCenter);
@@ -240,13 +268,11 @@ public partial class WorldGame
     void DrawInventory()
     {
         PrepareInventoryStyles();
-        Fill(new Rect(0,248,720,1032),new Color(0,0,0,.35f));
-        Fill(new Rect(20,264,680,980),PanelColor);
-        GUI.Label(new Rect(42,274,410,60),"背包",inventoryTitle);
+        PageHeader("背包",ItemId.Gold);
         if(InventoryButton(new Rect(380,280,155,52),"装备栏",false)){OpenEquipment();return;}
         if(InventoryButton(new Rect(546,280,130,52),"关闭",false)){CloseInventory();return;}
         inventorySmall.normal.textColor=MutedColor;
-        GUI.Label(new Rect(44,332,630,36),"金币 "+data.gold+"    当前武器 "+EquippedWeaponName(),inventorySmall);
+        GUI.Label(new Rect(50,340,630,36),"金币 "+data.gold+"    当前武器 "+EquippedWeaponName(),inventorySmall);
         inventorySmall.normal.textColor=TextColor;
 
         for(int i=0;i<CategoryNames.Length;i++)
@@ -260,7 +286,8 @@ public partial class WorldGame
             }
         }
 
-        List<ItemDefinition> visible=new List<ItemDefinition>();
+        var visible=visibleItems;
+        visible.Clear();
         int ownedTypes=0;
         foreach(var item in Items)
         {
@@ -287,9 +314,7 @@ public partial class WorldGame
             int column=i%3,row=i/3;
             Rect card=new Rect(42+column*214,478+row*91,205,83);
             bool active=selected!=null && selected.id==item.id;
-            Fill(card,active?SelectedColor:CardColor);
-            if(active) Fill(new Rect(card.x,card.y,4,card.height),AccentColor);
-            DrawItemIcon(new Rect(card.x+8,card.y+10,62,62),item.id);
+            ItemTile(card,item.id,active);
             GUI.Label(new Rect(card.x+76,card.y+7,124,38),item.name,inventorySmall);
             inventorySmall.normal.textColor=ItemCount(item.id)>0?AccentColor:MutedColor;
             GUI.Label(new Rect(card.x+76,card.y+42,124,32),ItemStatus(item),inventorySmall);
@@ -298,7 +323,9 @@ public partial class WorldGame
         }
 
         Rect detail=new Rect(42,859,636,355);
-        Fill(detail,CardColor);
+        Frame(detail,CardColor,Trim);
+        Pill(new Rect(55,871,94,94),PanelColor);
+        Pill(new Rect(62,964,596,2),Trim);
         if(selected==null)
         {
             GUI.Label(new Rect(62,880,596,80),"此分类暂无物品",inventoryText);
@@ -312,7 +339,7 @@ public partial class WorldGame
         var gear=FindGear(selected.id);
         string description=selected.description;
         if(gear!=null) description+="\n"+AttributesText(gear.stats);
-        GUI.Label(new Rect(62,975,596,76),description,inventoryText);
+        GUI.Label(new Rect(62,970,596,84),description,inventorySmall);
         string action=ActionLabel(selected);
         if(!string.IsNullOrEmpty(action) && InventoryButton(new Rect(62,1060,596,70),action,true)) ApplyItem(selected);
         inventorySmall.normal.textColor=MutedColor;

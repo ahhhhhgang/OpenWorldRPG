@@ -231,7 +231,7 @@ public partial class WorldGame
         float nearest=float.MaxValue;
         foreach(var node in nodes)
         {
-            if(!node.obj.activeSelf || !Allowed(node.position))continue;
+            if((node.position-groundPoint).sqrMagnitude>144 || !node.obj.activeSelf || !Allowed(node.position))continue;
             if(node.hitBounds.IntersectRay(ray,out float distance) && distance<nearest)
             {
                 best=node;nearest=distance;
@@ -241,11 +241,23 @@ public partial class WorldGame
         nearest=.65f;
         foreach(var node in nodes)
         {
-            if(!node.obj.activeSelf || !Allowed(node.position))continue;
+            if((node.position-groundPoint).sqrMagnitude>144 || !node.obj.activeSelf || !Allowed(node.position))continue;
             float distance=PlanarDistance(groundPoint,node.position);
             if(distance<nearest){nearest=distance;best=node;}
         }
         return best;
+    }
+
+    readonly List<Node> depleted=new List<Node>();
+    void RespawnResources()
+    {
+        for(int i=depleted.Count-1;i>=0;i--)
+        {
+            var n=depleted[i];
+            if(Time.time<n.respawn || (n.obstacleRadius>0 && PlanarDistance(player.position,n.position)<=n.obstacleRadius+PlayerClearance+.2f))continue;
+            n.hp=n.max;n.obj.SetActive(true);n.respawn=0;
+            depleted.RemoveAt(i);
+        }
     }
 
     void StartGroundMovement(Vector3 point)
@@ -357,6 +369,7 @@ public partial class WorldGame
         node.hp=0;
         node.obj.SetActive(false);
         node.respawn=Time.time+35;
+        depleted.Add(node);
         Tell("获得 "+node.type+" ×"+count);
         Save();
     }

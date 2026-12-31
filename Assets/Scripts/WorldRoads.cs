@@ -72,6 +72,10 @@ public partial class WorldGame
         Road(RegionCenters[6],new Vector3(16,0,-157),-6);
         Road(RegionCenters[1],new Vector3(158,0,-14),8);
         Road(RegionCenters[2],new Vector3(-12,0,156),-7);
+        Road(new Vector3(-161,0,14),new Vector3(-224,0,22),-6);
+        Road(new Vector3(16,0,-157),new Vector3(24,0,-224),7);
+        Road(new Vector3(158,0,-14),new Vector3(224,0,-17),-7);
+        Road(new Vector3(-12,0,156),new Vector3(-18,0,222),6);
         Road(new Vector3(0,0,-8),new Vector3(-10,0,-10),1);
     }
 }

@@ -92,37 +92,81 @@ public partial class WorldGame
     {
         CancelMovement();
         panel="角色";
+        RenderPortrait();
+    }
+
+    RenderTexture portrait;
+    static readonly ItemId[] AttributeIcons={ItemId.Sword,ItemId.Potion,ItemId.IronShield,ItemId.LeatherBoots};
+
+    // Snapshot the equipped model once per opening. No second camera during play.
+    void RenderPortrait()
+    {
+        if(!ranger)return;
+        if(portrait==null)portrait=new RenderTexture(384,432,16,RenderTextureFormat.ARGB32);
+        Vector3 stage=new Vector3(0,1200,0);
+        var copy=Instantiate(ranger,stage,Quaternion.Euler(0,215,0));
+        var sky=Shader.GetGlobalVector("_JourneySky");
+        var cam=new GameObject("Portrait").AddComponent<Camera>();
+        cam.enabled=false;
+        try
+        {
+            foreach(var part in copy.GetComponentsInChildren<MeshRenderer>())part.SetPropertyBlock(null);
+            var arm=copy.Find("Sword arm");
+            arm.localRotation=Quaternion.identity;
+            arm.localPosition=Vector3.zero;
+            copy.GetComponent<MeshFilter>().sharedMesh=modelMeshes["Ranger"];
+            cam.orthographic=true;
+            cam.orthographicSize=data.weapon==1?2.14f:1.82f;
+            cam.aspect=384f/432;
+            cam.farClipPlane=20;
+            cam.clearFlags=CameraClearFlags.SolidColor;
+            cam.backgroundColor=Color.clear;
+            var focus=stage+Vector3.up*1.24f;
+            cam.transform.position=focus+new Vector3(-6,4.7f,-6);
+            cam.transform.LookAt(focus);
+            cam.targetTexture=portrait;
+            Shader.SetGlobalVector("_JourneySky",Vector4.zero);
+            cam.Render();
+        }
+        finally
+        {
+            Shader.SetGlobalVector("_JourneySky",sky);
+            cam.targetTexture=null;
+            if(Application.isPlaying){Destroy(copy.gameObject);Destroy(cam.gameObject);}
+            else {DestroyImmediate(copy.gameObject);DestroyImmediate(cam.gameObject);}
+        }
     }
 
     void DrawCharacter()
     {
         PrepareInventoryStyles();
-        Fill(new Rect(0,248,720,1032),new Color(0,0,0,.35f));
-        Fill(new Rect(20,264,680,980),PanelColor);
-        GUI.Label(new Rect(42,274,350,60),"角色成长",inventoryTitle);
+        PageHeader("角色成长",ItemId.DawnBand);
         if(InventoryButton(new Rect(546,280,130,52),"关闭",false)){CloseInventory();return;}
-        Fill(new Rect(42,350,636,136),CardColor);
-        GUI.Label(new Rect(58,355,600,44),"等级 "+CharacterLevel()+" / "+LevelCap+"    累计经验 "+data.xp,inventoryText);
+        Frame(new Rect(42,356,278,324),new Color(.11f,.23f,.25f),Brass);
+        Pill(new Rect(66,385,230,230),new Color(.17f,.32f,.33f));
+        if(portrait!=null)GUI.DrawTexture(new Rect(46,358,270,304),portrait);
+        GUI.Label(new Rect(46,630,270,42),EquippedWeaponName(),inventoryCenter);
         int level=CharacterLevel(),cost=LevelCost(level);
         int progress=level==LevelCap?cost:data.xp-LevelStart(level);
-        Fill(new Rect(58,408,604,18),PanelColor);
-        Fill(new Rect(58,408,604*progress/(float)cost,18),AccentColor);
-        GUI.Label(new Rect(58,431,604,40),level==LevelCap?"已达等级上限 · 仍可强化装备":"升级经验 "+progress+" / "+cost+"    每级获得 3 点",inventorySmall);
-        Fill(new Rect(42,500,636,150),CardColor);
-        GUI.Label(new Rect(58,505,604,55),"攻击 "+TotalAttack()+"   防御 "+TotalDefense(),inventoryText);
-        GUI.Label(new Rect(58,552,604,46),"生命 "+Mathf.CeilToInt(health)+" / "+MaxHealth()+"   移动 "+MoveSpeed().ToString("0.##"),inventoryText);
-        GUI.Label(new Rect(58,602,604,38),"已包含装备属性",inventorySmall);
-        GUI.Label(new Rect(42,665,636,56),"可分配属性点 "+AvailableAttributePoints(),inventoryTitle);
+        Frame(new Rect(332,356,346,324),CardColor,Trim);
+        GUI.Label(new Rect(354,365,303,54),"等级 "+level+" / "+LevelCap,inventoryTitle);
+        GUI.Label(new Rect(354,422,304,38),level==LevelCap?"已达等级上限":"经验 "+progress+" / "+cost,inventorySmall);
+        Pill(new Rect(354,463,302,12),PanelColor);
+        Pill(new Rect(354,463,302*progress/(float)cost,12),Brass);
+        GUI.Label(new Rect(354,491,306,42),"生命  "+Mathf.CeilToInt(health)+" / "+MaxHealth(),inventoryText);
+        GUI.Label(new Rect(354,546,306,42),"攻击  "+TotalAttack()+"    防御  "+TotalDefense(),inventoryText);
+        GUI.Label(new Rect(354,601,306,42),"移速  "+MoveSpeed().ToString("0.##"),inventoryText);
+        GUI.Label(new Rect(46,693,636,52),"可分配属性点  "+AvailableAttributePoints(),inventoryTitle);
         for(int i=0;i<AttributeNames.Length;i++)
         {
             var attribute=(CharacterAttribute)i;
-            Rect row=new Rect(42,730+i*100,636,90);
-            Fill(row,CardColor);
-            GUI.Label(new Rect(row.x+16,row.y+4,400,44),AttributeNames[i]+"  "+AttributeValue(attribute),inventoryText);
-            GUI.Label(new Rect(row.x+16,row.y+45,400,36),AttributeEffects[i],inventorySmall);
+            Rect row=new Rect(42,758+i*100,636,90);
+            ItemTile(row,AttributeIcons[i],false);
+            GUI.Label(new Rect(row.x+88,row.y+4,400,44),AttributeNames[i]+"  "+AttributeValue(attribute),inventoryText);
+            GUI.Label(new Rect(row.x+88,row.y+45,400,36),AttributeEffects[i],inventorySmall);
             if(InventoryButton(new Rect(row.x+462,row.y+15,158,60),"加点 +1",AvailableAttributePoints()>0))
                 AllocateAttribute(attribute);
         }
-        GUI.Label(new Rect(42,1140,636,55),messageTime>0?message:"击败怪物获得经验，升级恢复生命。",inventorySmall);
+        GUI.Label(new Rect(46,1162,630,55),messageTime>0?message:"每级获得 3 点属性，面板已计入装备加成。",inventorySmall);
     }
 }

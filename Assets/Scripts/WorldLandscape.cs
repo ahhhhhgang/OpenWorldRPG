@@ -5,16 +5,17 @@ public partial class WorldGame
     void DressContinent()
     {
         var random=new System.Random(700);
-        for(int x=-200;x<=200;x+=16)
-        for(int z=-200;z<=200;z+=16)
+        for(int x=-264;x<=264;x+=16)
+        for(int z=-264;z<=264;z+=16)
         {
             Vector3 center=new Vector3(x,0,z);
             int region=SurfaceRegion(center);
             if(region<0 || region==7) continue;
             var tile=new GameObject("Ground cover").transform;
             tile.position=center;
+            GroupScenery(tile,center);
             bool nearLake=region==0 && InLake(tile.position,18);
-            bool roadside=RoadTile(tile.position) || center.sqrMagnitude>160*160 ||
+            bool roadside=RoadTile(tile.position) || center.sqrMagnitude>224*224 ||
                 SurfaceRegion(center+Vector3.right*12)!=region || SurfaceRegion(center-Vector3.right*12)!=region ||
                 SurfaceRegion(center+Vector3.forward*12)!=region || SurfaceRegion(center-Vector3.forward*12)!=region;
             string pattern=roadside?"Roadside "+region+" "+x+" "+z:nearLake?"Bank "+x+" "+z:"Meadow "+region+"-"+random.Next(4);

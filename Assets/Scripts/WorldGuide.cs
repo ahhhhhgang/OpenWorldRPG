@@ -6,12 +6,23 @@ public partial class WorldGame
     ItemId pickup;
     float pickupAt=-10;
     Texture2D dial;
-    void SkillDisc(Rect button,float remaining,Color tint)
+    void SkillDisc(Rect button,float remaining,Color tint,int index)
     {
         if(Event.current.type!=EventType.Repaint)return;
         var c=button.center;
-        Pill(new Rect(c.x-43,c.y-43,86,86),tint);
-        Pill(new Rect(c.x-39,c.y-39,78,78),PanelColor);
+        Pill(new Rect(c.x-38,c.y-38,76,76),tint);
+        Pill(new Rect(c.x-35,c.y-35,70,70),PanelColor);
+        if(index==0){
+            DrawItemIcon(new Rect(c.x-29,c.y-27,54,54),ItemId.Sword);
+            var uv=IconUV(ItemId.Sword);
+            GUI.DrawTextureWithTexCoords(new Rect(c.x-25,c.y-27,54,54),suppliesAtlas,
+                new Rect(uv.xMax,uv.y,-uv.width,uv.height),true);
+        }
+        else if(index==2){
+            Pill(new Rect(c.x-8,c.y-24,16,48),tint);
+            Pill(new Rect(c.x-24,c.y-8,48,16),tint);
+        }
+        else DrawItemIcon(new Rect(c.x-28,c.y-28,56,56),index==1?ItemId.Bow:ItemId.IronBoots);
         if(remaining<=0)return;
         if(dial==null){
             // A vertical strip of 32 progressively filled radial masks.
@@ -25,7 +36,7 @@ public partial class WorldGame
             }
             dial.SetPixels32(pixels);dial.Apply(false,true);
         }
-        GUI.DrawTextureWithTexCoords(new Rect(c.x-39,c.y-39,78,78),dial,new Rect(0,Mathf.Clamp(Mathf.CeilToInt(remaining*32)-1,0,31)/32f,1,1/32f));
+        GUI.DrawTextureWithTexCoords(new Rect(c.x-35,c.y-35,70,70),dial,new Rect(0,Mathf.Clamp(Mathf.CeilToInt(remaining*32)-1,0,31)/32f,1,1/32f));
     }
     void ItemBook()
     {
@@ -49,7 +60,7 @@ public partial class WorldGame
         if(underground&&zone!=dungeon){
             panel="";
             StartGroundMovement(new Vector3(CaveX,1,0));
-            Tell("已指向蓝色出口，互动离开后再点前往");
+            Tell("到蓝色出口点「离开副本」，再点前往");
             return;
         }
         if(zone>=0&&!underground){dungeon=zone;ToggleCave();}
@@ -116,7 +127,7 @@ public partial class WorldGame
             GUI.Label(new Rect(123,y,474,66),celebration,inventoryCenter);
         }
         if(!underground&&!J.puzzle&&PlanarDistance(player.position,new Vector3(-15,0,3.6f))<3)
-            GUI.Label(new Rect(180,565,360,50),"遗迹机关 · 采集/互动",inventoryCenter);
+            GUI.Label(new Rect(180,565,360,50),"遗迹机关 · 触碰符文",inventoryCenter);
         float t=(Time.time-pickupAt)*1.4f;
         if(t>=0&&t<1){
             var point=Vector2.Lerp(new Vector2(360,735),new Vector2(76,1180),t);

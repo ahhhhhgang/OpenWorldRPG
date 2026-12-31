@@ -105,7 +105,7 @@ public static class WorldCombatCheck
         Require(Get(game,"mapTerrain") is Texture2D,"Missing minimap terrain.");
         Set(game,"wideMap",true);
         Call(game,"UpdateMapTerrain");
-        Require((float)Get(game,"terrainRadius")==205f,"Map zoom failed.");
+        Require((float)Get(game,"terrainRadius")==272f,"Map zoom failed.");
         int attack=(int)Call(game,"TotalAttack");
         Call(game,"CastSkill",0);
         Call(game,"CastSkill",0);

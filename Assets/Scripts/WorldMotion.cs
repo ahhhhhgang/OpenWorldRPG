@@ -6,6 +6,27 @@ public partial class WorldGame
     Vector3 lastRangerPosition;
     float rangerStride,rangerSpeed,rangerSwing;
 
+    bool spinning;
+    void BeginStrike(Vector3 target,bool area)
+    {
+        if(gathering)CancelMovement();
+        Vector3 direction=target-player.position;
+        direction.y=0;
+        if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
+        spinning=area;
+        rangerSwing=1;
+        if(!area)return;
+        attackTimer=Mathf.Max(attackTimer,.54f);
+        var wave=new GameObject("Sweeping slash");
+        var origin=player.position-Vector3.up*.76f;
+        wave.transform.position=origin;
+        Model(wave.transform,"Sweeping slash",m=>{
+            m.Ring(0xffaa38,1,.065f,0);
+            m.Ring(0xfff4ac,.935f,.026f,.01f);
+        });
+        combatEffects.Add(new CombatEffect{obj=wave,from=origin,to=origin,duration=.48f,growth=4});
+    }
+
     void PoseRanger(float dt)
     {
         FacePose();
@@ -14,8 +35,18 @@ public partial class WorldGame
         rangerSpeed=Mathf.MoveTowards(rangerSpeed,Mathf.Clamp01(distance/Mathf.Max(.001f,dt*4)),dt*9);
         rangerStride+=Mathf.Min(distance,.4f)*4;
         float step=Mathf.Sin(rangerStride)*rangerSpeed;
-        rangerSwing=Mathf.Max(0,rangerSwing-dt*3.8f);
-        float strike=Mathf.Sin(rangerSwing*Mathf.PI);
+        rangerSwing=Mathf.Max(0,rangerSwing-dt/(spinning?.54f:.37f));
+        float phase=1-rangerSwing;
+        float force=Mathf.Sin(phase*Mathf.PI);
+        if(rangerSwing<=0 || gathering)force=0;
+        float sweep=Mathf.SmoothStep(0,1,phase);
+        if(roll<=0)ranger.localRotation=Quaternion.Euler(0,spinning&&force>0?360*sweep:force*32,0);
+        // Rotate around the shoulder, keeping the hilt attached through the follow-through.
+        var arm=swordRenderer.transform;
+        var pivot=new Vector3(-.49f,1.23f,.05f);
+        arm.localRotation=Quaternion.Euler(force*(spinning?84:105),force*(sweep*125-53),force*20);
+        arm.localPosition=pivot-arm.localRotation*pivot;
+        float strike=force;
         if(gathering)
         {
             PoseGathering();

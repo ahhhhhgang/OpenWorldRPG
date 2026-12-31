@@ -134,7 +134,7 @@ public partial class WorldGame
         if(Ready(index))return quest.title+"  ·  可领取奖励";
         if(index<StoryCount && trial.Count==0)
         {
-            if(underground && (index<3 || (quest.goal==Goal.Mine && dungeon!=0)))return "到蓝色出口互动，返回地表";
+            if(underground && (index<3 || (quest.goal==Goal.Mine && dungeon!=0)))return "走到蓝色出口，点「离开副本」";
             switch(quest.goal)
             {
                 case Goal.Chest:return chestTarget!=null?"正在前往金箱，到达后自动开启":"点营地金箱，或点「前往」";

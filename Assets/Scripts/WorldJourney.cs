@@ -24,11 +24,15 @@ public partial class WorldGame
     static readonly string[] Elements={"烈焰","冰霜","毒素","雷电"};
     static readonly string[] Mounts={"步行","小马","巨狼","鹿","飞龙"};
     int tab, gearIndex;
-    Vector2 stick;
     float roll,rollReady,shake,freezeFrame;
     Vector3 rollDir;
     readonly HashSet<int> land=new HashSet<int>();
-    int Sector(Vector3 p)=>Mathf.FloorToInt((p.x+228)/12)+40*Mathf.FloorToInt((p.z+228)/12);
+    int Sector(Vector3 p)
+    {
+        // Keep the original 40-column save IDs. Outer tiles use a separate range.
+        int x=Mathf.FloorToInt((p.x+228)/12),z=Mathf.FloorToInt((p.z+228)/12);
+        return x>=0&&x<40&&z>=0&&z<40 ? x+40*z : 2000+(x+8)+64*(z+8);
+    }
     bool Known(Vector3 p)=>underground||visited.Contains(Sector(p))||PlanarDistance(p,player.position)<9;
     void Discover()
     {
@@ -115,16 +119,11 @@ public partial class WorldGame
     }
     void UpdateJourney(float dt)
     {
-        stick=Vector2.zero;
         if(dt>0)
         {
             J.clock+=dt;
             Produce(dt);
             Discover();
-            if(Input.GetMouseButton(0)&&Input.touchCount<2){
-                Vector2 d=ToUI(Input.mousePosition)-StickCenter;
-                if(d.magnitude<110)stick=Vector2.ClampMagnitude(new Vector2(d.x,-d.y)/64,1);
-            }
             if(Input.GetKeyDown(KeyCode.LeftShift))Dodge();
             roll-=dt;rollReady-=dt;shake-=dt;
             if(roll>0){
@@ -142,18 +141,32 @@ public partial class WorldGame
         CancelMovement();
         roll=.27f;rollReady=1.8f;rollDir=player.forward;
     }
-    static Vector2 StickCenter=>new Vector2(122,905);
-    bool AdventureInput(Vector2 p)=>Vector2.Distance(p,StickCenter)<110||p.x>=552&&(p.y>=922||p.y>=254&&p.y<336);
+    static readonly Rect InteractionRect=new Rect(20,926,204,90);
+    string NearbyAction()
+    {
+        if(trial.Count>0)return null;
+        if(underground)return PlanarDistance(player.position,new Vector3(CaveX,0,0))<3?"离开副本":null;
+        if(PlanarDistance(player.position,new Vector3(-10,0,-10))<3)return "进入矿洞";
+        if(!J.puzzle&&PlanarDistance(player.position,new Vector3(-15,0,3.6f))<3)return "触碰符文";
+        return null;
+    }
+    bool AdventureInput(Vector2 p)=>(InteractionRect.Contains(p)&&NearbyAction()!=null)||p.x>=552&&p.y>=254&&p.y<336;
     void JourneyHud()
     {
         Pill(new Rect(36,80,418,6),PanelColor);
         Pill(new Rect(36,80,418*Mathf.Clamp01(health/MaxHealth()),6),new Color(.4f,.91f,.62f));
-        Pill(new Rect(44,827,156,156),new Color(.06f,.13f,.18f,.32f));
-        var c=StickCenter+new Vector2(stick.x,-stick.y)*56;
-        Pill(new Rect(c.x-32,c.y-32,64,64),new Color(1,1,1,.55f));
+        string action=NearbyAction();
+        if(action!=null && InventoryButton(InteractionRect,action,true)){
+            CancelMovement();
+            if(underground || !RunePuzzle())ToggleCave();
+        }
         if(InventoryButton(new Rect(556,258,144,72),"冒险",false)){CancelMovement();panel="冒险";Calendar();}
-        if(InventoryButton(new Rect(556,926,144,90),rollReady>0?rollReady.ToString("0.0"):"翻滚",false))Dodge();
-        GUI.Label(new Rect(548,333,164,46),(night?"夜 · ":"昼 · ")+Weather[weather],inventoryCenter);
+        var dodge=SkillSlot(3);
+        Rounded(dodge,CardColor,12);
+        SkillDisc(new Rect(dodge.x+5,dodge.y+3,80,80),rollReady/1.8f,AccentColor,3);
+        GUI.Label(new Rect(dodge.x+86,dodge.y,76,86),rollReady>0?rollReady.ToString("0.0"):"翻滚",inventoryCenter);
+        if(GUI.Button(dodge,GUIContent.none,GUIStyle.none))Dodge();
+        if(weatherEnabled)GUI.Label(new Rect(548,333,164,46),(night?"夜 · ":"昼 · ")+Weather[weather],inventoryCenter);
         BattleHud();
     }
     bool Option(int row,int col,string label,bool selected=false)=>InventoryButton(new Rect(43+col*321,447+row*84,308,72),label,selected);

@@ -164,10 +164,9 @@ public partial class WorldGame : MonoBehaviour
     {
         DrawSkillBar();
         int points=AvailableAttributePoints();
-        if(InventoryButton(new Rect(20,1136,112,94),"背包",false)) OpenInventory();
-        if(InventoryButton(new Rect(140,1136,128,94),points>0?"角色 +"+points:"角色",false)) OpenCharacter();
-        if(InventoryButton(new Rect(276,1136,112,94),"制作",false)) OpenCrafting();
-        if(InventoryButton(new Rect(396,1136,144,94),"采集/互动",false)) Interact();
+        if(InventoryButton(new Rect(20,1136,148,94),"背包",false)) OpenInventory();
+        if(InventoryButton(new Rect(178,1136,176,94),points>0?"角色 +"+points:"角色",false)) OpenCharacter();
+        if(InventoryButton(new Rect(364,1136,148,94),"制作",false)) OpenCrafting();
         DrawCombatControls();
     }
 
@@ -264,7 +263,6 @@ public partial class WorldGame : MonoBehaviour
 #else
         Vector2 keyboard=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
 #endif
-        if(stick.sqrMagnitude>.01f)keyboard=stick;
         if(keyboard.sqrMagnitude>.01f)
         {
             CancelMovement();
@@ -434,6 +432,7 @@ public partial class WorldGame : MonoBehaviour
         nodes.Add(node);
         IndexObstacle(node);
         if(underground)cave.Add(obj);
+        else GroupScenery(obj.transform,p);
     }
     void Update()
     {
@@ -442,6 +441,8 @@ public partial class WorldGame : MonoBehaviour
             if(enterRequested){enterRequested=false;EnterWorld();}
             return;
         }
+        if(defeated)return;
+        if(health<=0){DefeatHero();return;}
         float dt=Time.deltaTime;
         if(freezeFrame>0){freezeFrame-=dt;dt=0;}
         UpdateJourney(panel==""?dt:0);
@@ -455,15 +456,14 @@ public partial class WorldGame : MonoBehaviour
             if(Input.GetKey(KeyCode.Space)) Attack();
             if(Input.GetKeyDown(KeyCode.I)) OpenInventory();
         }
-        foreach(var n in nodes)
-            if(!n.obj.activeSelf && n.respawn>0 && Time.time>=n.respawn && (n.obstacleRadius<=0 || PlanarDistance(player.position,n.position)>n.obstacleRadius+PlayerClearance+.2f)){n.hp=n.max;n.obj.SetActive(true);n.respawn=0;}
+        RespawnResources();
         if(panel==""&&dt>0)TickCombat(dt);
+        if(health<=0){DefeatHero();return;}
         PoseRanger(dt);
         UpdateCombatEffects(dt);
         if(panel==""&&health>0)UpdateLoot();
         UpdateRegionTravel();
         AnimateTreasures();
-        if(health<=0){TickTrials(0);ClearCombatEffects();cameraInitialized=false;CancelMovement();health=MaxHealth();if(underground) ToggleCave();player.position=new Vector3(0,1,0);data.gold=Mathf.Max(0,data.gold-5);Tell("你回到了营地");}
         if(autosave>15){Save();autosave=0;}
         UpdateCamera();
     }
@@ -477,6 +477,9 @@ public partial class WorldGame : MonoBehaviour
         Shader.SetGlobalVector("_RangerFocus",player.position);
         cameraRig.position=cameraFocus+rotation*new Vector3(0,2.8f/data.zoom,-42);
         if(shake>0)cameraRig.position+=cameraRig.right*(shake*Mathf.Sin(Time.time*110));
+        // Ground footprint including camera tilt, zoom and tall foreground trees.
+        float reach=worldCamera.orthographicSize*(1.8f+worldCamera.aspect)*.71f+7;
+        ShowNearbyScenery(cameraFocus,Mathf.CeilToInt(reach/32));
         cameraInitialized=true;
     }
     void Tell(string s){message=s;messageTime=3;}
@@ -503,6 +506,7 @@ public partial class WorldGame : MonoBehaviour
         if(underground)
         {
             ClearCaveLoot();
+            depleted.RemoveAll(n=>cave.Contains(n.obj));
             nodes.RemoveAll(n=>cave.Contains(n.obj));enemies.RemoveAll(e=>cave.Contains(e.obj));RebuildObstacleIndex();
             foreach(var g in cave){if(Application.isPlaying)Destroy(g);else DestroyImmediate(g);}
             cave.Clear();underground=false;dungeon=0;player.position=surfacePosition;return;
@@ -522,7 +526,7 @@ public partial class WorldGame : MonoBehaviour
     void Save()
     {
         if(!Application.isPlaying||player==null)return;
-        Vector3 p=underground?surfacePosition:player.position;data.x=p.x;data.z=p.z;
+        Vector3 p=defeated?Vector3.up:underground?surfacePosition:player.position;data.x=p.x;data.z=p.z;
         J.saved=DateTime.UtcNow.Ticks;
         PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(data));PlayerPrefs.Save();
     }
@@ -530,6 +534,7 @@ public partial class WorldGame : MonoBehaviour
     void OnApplicationQuit(){if(player!=null)Save();}
     void OnGUI()
     {
+        if(Event.current.type==EventType.Layout)return;
         float sx=Screen.width/720f, sy=Screen.height/1280f;
         GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(sx,sy,1));
 
@@ -543,10 +548,13 @@ public partial class WorldGame : MonoBehaviour
         GUI.skin.label.fontSize=24; GUI.skin.button.fontSize=26; GUI.skin.box.fontSize=25;
         PrepareInventoryStyles();
         if(player==null){DrawOpening();return;}
-        DrawWeather();
-        DrawLootLabels();
-        DrawNotifications();
-        DrawCombatHUD();
+        if(defeated){DrawDefeat();return;}
+        if(panel==""){
+            DrawWeather();
+            DrawLootLabels();
+            DrawNotifications();
+            DrawCombatHUD();
+        }
         GUI.Box(HudRect,"");
         GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+CharacterLevel());
         if(data.weapon>=0) DrawItemIcon(new Rect(36,84,36,36),(ItemId)((int)ItemId.Sword+data.weapon));
@@ -557,6 +565,7 @@ public partial class WorldGame : MonoBehaviour
         {
             DrawQuestTracker();
             if(panel!="") return;
+            DrawHeroHealth();
             DrawWorkbenchLabel();
             DrawGatherProgress();
             DrawMinimap();

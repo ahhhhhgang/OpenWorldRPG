@@ -77,7 +77,12 @@ public static class WorldRenderCheck
         cam.transform.position=new Vector3(0,300,0);
         cam.farClipPlane=500;
         cam.aspect=1;
-        cam.orthographicSize=211;
+        int nearby=Object.FindObjectsOfType<MeshRenderer>().Length;
+        typeof(WorldGame).GetMethod("ShowNearbyScenery",flags).Invoke(game,new object[]{Vector3.zero,20});
+        int total=Object.FindObjectsOfType<MeshRenderer>().Length;
+        Debug.Log("SCENERY CHECK: "+nearby+" active at camp / "+total+" overall");
+        if(nearby>=total/2)throw new System.Exception("Remote scenery still active");
+        cam.orthographicSize=281;
         var overview=new RenderTexture(1200,1200,24);
         var atlas=new Texture2D(1200,1200,TextureFormat.RGB24,false);
         cam.targetTexture=overview;

@@ -6,6 +6,8 @@ public partial class WorldGame
     static readonly string[] Weather={"晴","雨","雾","雪"};
     readonly List<Transform> mills=new List<Transform>();
     Transform flame,petModel,mountModel,gearModel;
+    float nextWildlifePose;
+    bool weatherEnabled,wildlifeUnderground;
     int weather,look=-1;
     bool night;
     float stepAt;
@@ -77,11 +79,21 @@ public partial class WorldGame
         float t=J.clock;
         float dark=Mathf.SmoothStep(0,1,Mathf.Clamp01(-Mathf.Cos(t*Mathf.PI/120)*2+.5f));
         night=dark>.55f;
-        weather=underground?0:CurrentRegion(player.position)==5?3:(int)(t/55)%4;
+        bool bossFight=false;
+        if(!underground)
+            foreach(var e in enemies)
+                if((e.boss||e.variant==4||e.variant==6)&&EnemyAvailable(e)&&
+                   PlanarDistance(player.position,e.obj.transform.position)<=Stats(e).aggro){bossFight=true;break;}
+        weatherEnabled=!underground && (bossFight || Claimed(6));
+        weather=!weatherEnabled?0:CurrentRegion(player.position)==5?3:bossFight?1:(int)(t/55)%4;
         Shader.SetGlobalVector("_JourneySky",new Vector4(underground?0:dark,weather==2?1:0,weather==1?.17f:0,0));
         flame.gameObject.SetActive(night);
         flame.localScale=new Vector3(.34f,.6f+.14f*Mathf.Sin(t*11),.34f);
-        AnimateWildlife(t);
+        if(t>=nextWildlifePose || underground!=wildlifeUnderground){
+            nextWildlifePose=t+1f/30;
+            wildlifeUnderground=underground;
+            AnimateWildlife(t);
+        }
         foreach(var mill in mills)mill.localRotation=Quaternion.Euler(0,0,t*37);
         petModel.gameObject.SetActive(J.pet>0);
         if(J.pet>0){
@@ -173,7 +185,7 @@ public partial class WorldGame
     }
     void DrawWeather()
     {
-        if(underground||Event.current.type!=EventType.Repaint)return;
+        if(!weatherEnabled||Event.current.type!=EventType.Repaint)return;
         bool rain=weather==1,snow=weather==3;
         int count=rain||snow?90:night?23:10;
         for(int i=0;i<(J.low?count/3:count);i++){

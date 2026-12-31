@@ -147,7 +147,7 @@ public partial class WorldGame
             float distance=(region==3?3.8f:8)+(float)spawnRandom.NextDouble()*(region==3?5:9);
             return player.position+new Vector3(Mathf.Cos(angle)*distance,-player.position.y,Mathf.Sin(angle)*distance);
         }
-        float half=region==3?11:region==0?RegionHalfSize-2:86;
+        float half=region==3?11:region==0?RegionHalfSize-2:150;
         Vector3 center=RegionCenters[region];
         return center+new Vector3(((float)spawnRandom.NextDouble()*2-1)*half,0,((float)spawnRandom.NextDouble()*2-1)*half);
     }
@@ -222,6 +222,7 @@ public partial class WorldGame
     void TickCombat(float dt)
     {
         TickShots(dt);
+        if(health<=0)return;
 
         for(int region=0;region<RegionCount;region++)
         {
@@ -241,6 +242,11 @@ public partial class WorldGame
             var stats=Stats(e);
             Vector3 pos=e.obj.transform.position;
             float distance=PlanarDistance(player.position,pos);
+            if(distance>30 && !e.boss && e.variant==0 && e.statusTime<=0){
+                e.cooldown-=dt;
+                e.pathTimer-=dt;
+                continue;
+            }
             if(EnemyBehavior(e,dt,distance))continue;
             e.cooldown-=dt*(e.furious?1.65f:1);
             e.pathTimer-=dt;
@@ -285,7 +291,7 @@ public partial class WorldGame
             if(PlanarDistance(pos,target)>.3f&&PlanarDistance(player.position,pos)<25)
                 MoveEnemy(e,target,stats.speed*(e.furious?1.45f:1),dt);
         }
-        if(data.autoAttack&&roll<=0)Attack(false);
+        if(data.autoAttack&&roll<=0&&!gathering&&rangerSwing<=0)Attack(false);
         foreach(var enemy in enemies)
             if(EnemyAvailable(enemy) && PlanarDistance(enemy.obj.transform.position,player.position)<24)
                 PoseMonster(enemy,dt);
@@ -330,13 +336,12 @@ public partial class WorldGame
         int weapon=data.weapon;
         float range=weapon==3?8:weapon==1?4:2.7f;
         Enemy best=NearestTarget(range);
-        if(best==null){if(manual)Tell("攻击范围内没有敌人");return;}
+        if(best==null&&!manual)return;
         attackTimer=weapon==2?1.05f:weapon==3?.75f:.55f;
-        Vector3 direction=best.obj.transform.position-player.position;direction.y=0;
-        if(!gathering && direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);
-        rangerSwing=1;
-        ShowWeaponEffect(weapon,player.position,best.obj.transform.position);
-        DamageEnemy(best,TotalAttack(),new Color(1,.83f,.30f));
+        Vector3 point=best!=null?best.obj.transform.position:player.position+player.forward*range-Vector3.up;
+        BeginStrike(point,false);
+        ShowWeaponEffect(weapon,player.position,point);
+        if(best!=null)DamageEnemy(best,TotalAttack(),new Color(1,.83f,.30f));
     }
 
     Enemy NearestTarget(float range)
@@ -479,7 +484,11 @@ public partial class WorldGame
         foreach(var shot in shots) shot.obj.SetActive(false);
         foreach(var enemy in enemies)
             if(enemy.special!=null) ClearWarning(enemy.special);
-        foreach(var effect in combatEffects)if(effect.obj!=null)Destroy(effect.obj);
+        foreach(var effect in combatEffects)
+            if(effect.obj!=null){
+                if(Application.isPlaying)Destroy(effect.obj);
+                else DestroyImmediate(effect.obj);
+            }
         combatEffects.Clear();damageTexts.Clear();
     }
 
@@ -519,6 +528,7 @@ public partial class WorldGame
 
     void DrawCombatHUD()
     {
+        if(Event.current.type!=EventType.Repaint)return;
         if(monsterLabel==null)
         {
             monsterLabel=new GUIStyle(GUI.skin.label){font=uiFont,fontSize=17,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
@@ -550,14 +560,10 @@ public partial class WorldGame
 
     void DrawCombatControls()
     {
-        if(InventoryButton(SkillSlot(0),data.autoAttack?"自动攻击 开":"自动攻击 关",data.autoAttack))
-        {
-            data.autoAttack=!data.autoAttack;
-            Save();
-        }
-        var attack=new Rect(548,1136,152,94);
-        Fill(attack,new Color(.72f,.28f,.13f));
-        GUI.Label(attack,"攻击",inventoryCenter);
+        var attack=new Rect(522,1136,178,94);
+        Frame(attack,new Color(.67f,.24f,.12f),Brass);
+        DrawItemIcon(new Rect(532,1154,58,58),ItemId.Sword);
+        GUI.Label(new Rect(588,1136,98,94),"攻击",inventoryCenter);
         if(GUI.RepeatButton(attack,GUIContent.none,GUIStyle.none))Attack();
     }
 }

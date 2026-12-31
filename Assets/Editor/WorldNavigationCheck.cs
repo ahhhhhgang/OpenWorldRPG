@@ -43,7 +43,7 @@ public static class WorldNavigationCheck
         Require((bool)Call(game,"Allowed",new Vector3(-43,1,0)),"Expanded meadow unavailable.");
 
         player.position=new Vector3(0,1,0);
-        var frontier=FindWalkable(game,new Vector3(-161,1,14));
+        var frontier=FindWalkable(game,new Vector3(-224,1,22));
         object[] west={player.position,frontier,null};
         Require((bool)Call(game,"TryPlanPath",west),"Western frontier is isolated.");
         Call(game,"ApproachWorkbench");
@@ -80,6 +80,10 @@ public static class WorldNavigationCheck
         Require(save.questWood==2,"Wood collection did not advance the quest.");
         Require(!((GameObject)tree.GetType().GetField("obj").GetValue(tree)).activeSelf,"Harvested node remained active.");
         Require(!(bool)Get(game,"gathering"),"Gather state did not complete.");
+        tree.GetType().GetField("respawn").SetValue(tree,Time.time-1);
+        player.position=Vector3.up;
+        Call(game,"RespawnResources");
+        Require(((GameObject)tree.GetType().GetField("obj").GetValue(tree)).activeSelf,"Depleted resource failed to respawn.");
         Debug.Log("NAVIGATION CHECK PASSED: lake route, blocked gate, expanded map, gather route and wood reward.");
     }
 

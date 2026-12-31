@@ -212,12 +212,10 @@ public partial class WorldGame
     void DrawCrafting()
     {
         PrepareInventoryStyles();
-        Fill(new Rect(0,248,720,1032),new Color(0,0,0,.35f));
-        Fill(new Rect(20,264,680,980),PanelColor);
-        GUI.Label(new Rect(42,274,410,60),"制作工作台",inventoryTitle);
+        PageHeader("制作工作台",ItemId.Hammer);
         if(InventoryButton(new Rect(546,280,130,52),"关闭",false)){CloseInventory();return;}
-        DrawStock(new Rect(44,335,630,48),WorkshopItems);
-        GUI.Label(new Rect(44,389,630,38),"选择配方，查看制作材料",inventorySmall);
+        DrawStock(new Rect(48,341,630,48),WorkshopItems);
+        GUI.Label(new Rect(44,389,630,38),"选择配方查看材料和制作效果",inventorySmall);
 
         ItemDefinition selected=null;
         for(int i=0;i<CraftableItems.Length;i++)
@@ -226,8 +224,7 @@ public partial class WorldGame
             if(item.id==craftingSelection)selected=item;
             int column=i%3,row=i/3;
             Rect card=new Rect(42+column*214,435+row*96,205,88);
-            Fill(card,item.id==craftingSelection?SelectedColor:CardColor);
-            DrawItemIcon(new Rect(card.x+7,card.y+12,63,63),item.id);
+            ItemTile(card,item.id,item.id==craftingSelection);
             GUI.Label(new Rect(card.x+74,card.y+4,125,38),item.name,inventorySmall);
             inventorySmall.normal.textColor=NeedsMaterials(item)&&!CanAfford(ItemRecipe(item.id))?MutedColor:AccentColor;
             GUI.Label(new Rect(card.x+74,card.y+42,125,40),IsTool(item.id)?ToolTier(ItemTool(item.id)):ItemStatus(item),inventorySmall);
@@ -235,14 +232,15 @@ public partial class WorldGame
             if(GUI.Button(card,GUIContent.none,GUIStyle.none)){craftingSelection=item.id;selected=item;}
         }
         if(selected==null)return;
-        Fill(new Rect(42,837,636,377),CardColor);
+        Frame(new Rect(42,837,636,377),CardColor,Trim);
+        Rounded(new Rect(55,953,610,60),PanelColor,12);
         DrawItemIcon(new Rect(62,843,48,48),selected.id);
         GUI.Label(new Rect(120,849,538,42),selected.name,inventoryTitle);
-        GUI.Label(new Rect(62,895,596,68),selected.description,inventoryText);
+        GUI.Label(new Rect(62,895,596,56),selected.description,inventorySmall);
 
         inventorySmall.normal.textColor=NeedsMaterials(selected)&&!CanAfford(ItemRecipe(selected.id))?MutedColor:AccentColor;
-        GUI.Label(new Rect(62,965,596,46),NeedsMaterials(selected)?"配方":"无需材料",inventorySmall);
-        if(NeedsMaterials(selected)) DrawIngredients(140,972,ItemRecipe(selected.id));
+        GUI.Label(new Rect(72,960,596,46),NeedsMaterials(selected)?"配方":"无需材料",inventorySmall);
+        if(NeedsMaterials(selected)) DrawIngredients(150,967,ItemRecipe(selected.id));
         inventorySmall.normal.textColor=TextColor;
         bool ready=!NeedsMaterials(selected)||CanAfford(ItemRecipe(selected.id));
         if(InventoryButton(new Rect(62,1025,596,74),CraftAction(selected),ready))CraftSelected(selected);
