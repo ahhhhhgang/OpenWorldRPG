@@ -123,6 +123,9 @@ public partial class WorldGame
 
         // Concentric strips interpolate the palette from the centre to the rim.
         public void Disc(Vector3 center,Vector2 radius,int segments,params (float radius,int rgb)[] bands)
+            => TerrainDisc(center,radius,segments,false,bands);
+
+        public void TerrainDisc(Vector3 center,Vector2 radius,int segments,bool shoreline,params (float radius,int rgb)[] bands)
         {
             int start=vertices.Count;
             vertices.Add(center);
@@ -135,6 +138,8 @@ public partial class WorldGame
                 {
                     float angle=j*Mathf.PI*2/segments;
                     var offset=new Vector3(radius.x*Mathf.Sin(angle),0,radius.y*Mathf.Cos(angle));
+                    if(shoreline)
+                        offset*=1+.045f*Mathf.Sin(angle*5)+.028f*Mathf.Cos(angle*9)+.016f*Mathf.Cos(angle*17);
                     vertices.Add(center+offset*bands[band].radius);
                     colors.Add(color);
                     int a=row+j;
@@ -166,6 +171,38 @@ public partial class WorldGame
                 Face(c,b,d,color);
                 previous=next;
             }
+        }
+
+        // Three asymmetric rings keep rock and foliage silhouettes irregular at low cost.
+        public void Crag(int rgb,Vector3 p,Vector3 size,float seed,float peak=.52f)
+        {
+            var tint=Tint(rgb);
+            const int sides=8;
+            int start=vertices.Count;
+            for(int row=0;row<3;row++)
+            for(int j=0;j<sides;j++){
+                float a=j*Mathf.PI/4+seed+row*.19f;
+                float w=(row==0?.74f:row==1?1:peak)*(.92f+.13f*Mathf.Sin(j*17+seed*8+row));
+                float h=(row==0?-.76f:row==1?-.08f:.64f)+.14f*Mathf.Cos(j*9+seed+row);
+                vertices.Add(p+Vector3.Scale(size,new Vector3(Mathf.Sin(a)*w,h,Mathf.Cos(a)*w)));
+                colors.Add(tint);
+                int k=start+row*sides+j,b=start+row*sides+(j+1)%sides;
+                if(row>0){Triangle(k-sides,b-sides,k);Triangle(b-sides,b,k);}
+            }
+            int top=vertices.Count;
+            vertices.Add(p+Vector3.Scale(size,new Vector3(.14f,1,-.08f)));colors.Add(tint);
+            vertices.Add(p-Vector3.up*size.y);colors.Add(tint);
+            for(int j=0;j<sides;j++){
+                int a=start+j,b=start+(j+1)%sides;
+                Triangle(a+16,b+16,top);
+                Triangle(b,a,top+1);
+            }
+        }
+
+        public void Blade(Vector3 basePoint,Vector3 tip,Vector3 width,int rgb)
+        {
+            Face(basePoint-width,basePoint+width,tip,Tint(rgb));
+            Face(basePoint+width,basePoint-width,tip,Tint(rgb));
         }
 
         public void Block(int rgb,float x,float y,float z,float width,float height,float depth)
@@ -221,6 +258,7 @@ public partial class WorldGame
             var sculpture=new Sculpture();
             create(sculpture);
             mesh=sculpture.Bake(key);
+            if(surface>=4)mesh.UploadMeshData(true);
             modelMeshes.Add(key,mesh);
         }
         root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;

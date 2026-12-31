@@ -55,10 +55,28 @@ public partial class WorldGame
         var stream=new GameObject("Ford").transform;
         stream.position=new Vector3(7,0,7);
         Model(stream,"Creek",m=>{
-            for(int i=0;i<30;i++){
-                float x=1.6f*Mathf.Sin(i*.27f);
-                m.Part(0xdac684,x,.045f,i,1.61f,.04f,1.26f);
-                m.Part(0x36c0cd,x,.091f,i,1.27f,.036f,1.04f);
+            Vector3 lastLeft=default,lastRight=default;
+            for(int i=0;i<=60;i++){
+                float z=i*.5f;
+                float w=1.32f+.12f*Mathf.Sin(z*1.9f)+.13f*Mathf.Cos(z*3.4f);
+                var mid=new Vector3(1.6f*Mathf.Sin(z*.27f),.129f,z);
+                var left=mid-Vector3.right*w;
+                var right=mid+Vector3.right*w;
+                if(i>0){
+                    m.RoadBand(lastLeft,left,lastRight,right,0x2c9695);
+                    m.RoadBand(lastLeft-Vector3.right*.21f,left-Vector3.right*.21f,lastLeft,left,0xa6cba5);
+                    m.RoadBand(lastRight,right,lastRight+Vector3.right*.21f,right+Vector3.right*.21f,0xa6cba5);
+                }
+                lastLeft=left;lastRight=right;
+            }
+        },2);
+        var bridge=new GameObject("Timber crossing").transform;
+        bridge.position=stream.position;
+        Model(bridge,"Timber crossing",m=>{
+            for(int i=8;i<59;i++){
+                float z=i*.5f;
+                float x=1.6f*Mathf.Sin(z*.27f)+(i%2==0?1:-1)*(1.47f+.22f*Mathf.Sin(i));
+                m.Crag(i%3==0?0x6f813e:0x858574,new Vector3(x,.07f,z),Vector3.one*(.24f+.15f*Mathf.Sin(7*i)),i);
             }
             for(int i=-5;i<=5;i++)Box(m,i%2==0?0xab6235:0xc97e46,i*.42f-.22f,.18f,12,.39f,.16f,2);
             for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2)Box(m,0x724636,i*2-.22f,.44f,12+j,.23f,.94f,.23f);

@@ -10,6 +10,7 @@ struct v2f
     float4 pos : SV_POSITION;
     half3 normal : TEXCOORD0;
     float2 world : TEXCOORD1;
+    float altitude : TEXCOORD2;
     half4 tint : COLOR;
 };
 fixed4 _Color;
@@ -30,8 +31,15 @@ v2f vert(appdata v)
     v.vertex.y+=body*(_BodyPose.x+v.vertex.y*_BodyPose.y)+wing+max(0,stepOffset)*.52;
     v.normal.x-=sign(v.vertex.x)*saturate(v.joints.y*4)*_LimbPose.x*v.normal.y;
     v.normal.y+=lean*v.normal.z;
+    if(_Surface>5.5)
+    {
+        float3 grassPos=mul(unity_ObjectToWorld,v.vertex).xyz;
+        v.vertex.x+=max(0,grassPos.y)*.27*sin(_Time.y*2.1+grassPos.x*1.6+grassPos.z*.8);
+    }
     o.pos=UnityObjectToClipPos(v.vertex);
-    o.world=mul(unity_ObjectToWorld,v.vertex).xz;
+    float3 world=mul(unity_ObjectToWorld,v.vertex).xyz;
+    o.world=world.xz;
+    o.altitude=world.y;
     o.normal=UnityObjectToWorldNormal(v.normal);
     o.tint=half4(lerp(half3(1,1,1),v.color.rgb,_TintVertices),_Surface>2.5?v.color.a:body*_LimbPose.w);
     return o;

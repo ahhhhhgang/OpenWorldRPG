@@ -358,12 +358,12 @@ public partial class WorldGame : MonoBehaviour
         DressBank(lake,radius);
         var shore=new GameObject("Lakeshore").transform;
         shore.position=lake;
-        Model(shore,"Shore "+radius,m=>m.Disc(Vector3.up*.05f,radius+Vector2.one*.65f,96,
+        Model(shore,"Shore "+radius,m=>m.TerrainDisc(Vector3.up*.05f,radius+Vector2.one*.65f,96,true,
             (.8f,0xd5ae63),(.96f,0xe8cf8c),(1,0xc3b571)));
         var water=new GameObject("Water").transform;
         water.position=lake;
-        Model(water,"Water "+radius,m=>m.Disc(Vector3.up*.15f,radius,96,
-            (.5f,0x0586af),(.78f,0x06abad),(.95f,0x13c6bf),(.97f,0x78eadc),(1,0xe4fff6)),surface:2);
+        Model(water,"Water "+radius,m=>m.TerrainDisc(Vector3.up*.15f,radius,96,true,
+            (.23f,0x16566b),(.52f,0x187587),(.76f,0x319e9e),(.9f,0x61bfaf),(.98f,0x9acfb0),(1,0xd4deb7)),surface:2);
         for(int i=0;i<7;i++)
         {
             float angle=i*2*Mathf.PI/7+.09f*Mathf.Sin(i*4.18f);
@@ -443,7 +443,7 @@ public partial class WorldGame : MonoBehaviour
         }
         int hp=type=="木材"||IsOre(type)?3:1;
         var bounds=new Bounds(p+Vector3.up*.4f,Vector3.one*.4f);
-        foreach(var renderer in obj.GetComponentsInChildren<MeshRenderer>())bounds.Encapsulate(renderer.bounds);
+        bounds.Encapsulate(obj.GetComponent<MeshRenderer>().bounds);
         var node=new Node{obj=obj,type=type,hp=hp,max=hp,position=p,hitBounds=bounds,
             obstacleRadius=type=="木材"?1.05f:IsOre(type)?.85f:0};
         nodes.Add(node);

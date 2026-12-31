@@ -11,6 +11,13 @@ public static class WorldRenderCheck
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var game=new GameObject("Render check").AddComponent<WorldGame>();
         typeof(WorldGame).GetMethod("Start",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(game,null);
+        var props=Object.FindObjectsOfType<MeshFilter>();
+        foreach(var name in new[]{"木材","矿石","Crafting workbench","Ranger tent","Cascade","Lake fringe"}){
+            bool volumetric=System.Array.Exists(props,f=>f.name==name && f.sharedMesh!=null &&
+                f.sharedMesh.vertexCount>48 && f.sharedMesh.bounds.size.y>.5f && f.sharedMesh.bounds.size.z>.45f);
+            if(!volumetric)throw new System.Exception("Missing 3D scenery: "+name);
+        }
+        Debug.Log("SCENERY DEPTH CHECK PASSED");
         var cam=Camera.main;
         cam.aspect=720f/1280f;
         var target=new RenderTexture(720,1280,24);

@@ -44,14 +44,14 @@ public partial class WorldGame
                 for(int i=0;i<=steps;i++)
                 {
                     Vector3 p=points[i];
-                    float width=1.06f+.15f*Mathf.Sin(i*.74f)+.135f*Mathf.Cos(i*2.47f);
+                    float width=1.04f+.21f*Mathf.Sin(i*1.26f)+.18f*Mathf.Cos(i*2.47f);
                     next[0]=p-side*width;
                     next[1]=p-side*(width-.08f);
                     next[2]=p+side*(width-.08f);
                     next[3]=p+side*width;
                     if(i>0)
                         for(int j=0;j<3;j++)
-                            m.RoadBand(last[j],next[j],last[j+1],next[j+1],j==1?0xffce82:0xd59756);
+                            m.RoadBand(last[j],next[j],last[j+1],next[j+1],j==1?0xedca8e:0xd1af78);
                     if(i%2==1)
                     {
                         Vector3 stone=p+side*(.85f*Mathf.Cos(i*2.4f))+Vector3.up*.008f;

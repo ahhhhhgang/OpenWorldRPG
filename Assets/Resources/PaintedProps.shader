@@ -36,7 +36,7 @@ Shader "OpenWorld/PaintedProps"
                 {
                     float d=length(i.uv+float2(2,2));
                     clip(1-d);
-                    return fixed4(.045,.115,.16,.34-.14*step(.76,d));
+                    return fixed4(.038,.085,.092,.62*(1-smoothstep(.37,1,d)));
                 }
                 fixed4 c=tex2D(_MainTex,i.uv);
                 clip(c.a-.55);

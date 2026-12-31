@@ -147,6 +147,7 @@ public partial class WorldGame
     void OnDestroy()
     {
         if(portrait!=null){portrait.Release();if(Application.isPlaying)Destroy(portrait);else DestroyImmediate(portrait);}
+        if(noise!=null){if(Application.isPlaying)Destroy(noise);else DestroyImmediate(noise);}
         if(dial!=null){if(Application.isPlaying)Destroy(dial);else DestroyImmediate(dial);}
         foreach(var mat in new[]{actorMaterial,groundMaterial})
             if(mat!=null){if(Application.isPlaying) Destroy(mat); else DestroyImmediate(mat);}
