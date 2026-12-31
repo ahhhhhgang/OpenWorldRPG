@@ -19,7 +19,9 @@ public partial class WorldGame
     {
         Pill(new Rect(c.x-44,c.y-42,88,88),PanelColor);
         Pill(new Rect(c.x-41,c.y-41,82,82),edge);
-        Pill(new Rect(c.x-37,c.y-37,74,74),Color.Lerp(PanelColor,edge,.21f));
+        Pill(new Rect(c.x-37,c.y-37,74,74),Color.Lerp(PanelColor,edge,.36f));
+        Pill(new Rect(c.x-32,c.y-35,64,56),Color.Lerp(CardColor,edge,.49f));
+        Pill(new Rect(c.x-25,c.y-29,13,7),new Color(1,1,1,.58f));
     }
     bool MenuIcon(int index,string title,Color tint)
     {

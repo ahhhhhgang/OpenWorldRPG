@@ -359,11 +359,11 @@ public partial class WorldGame : MonoBehaviour
         var shore=new GameObject("Lakeshore").transform;
         shore.position=lake;
         Model(shore,"Shore "+radius,m=>m.TerrainDisc(Vector3.up*.05f,radius+Vector2.one*.65f,96,true,
-            (.8f,0xd5ae63),(.96f,0xe8cf8c),(1,0xc3b571)));
+            (.76f,0xf7d899),(.95f,0xf7d899),(.96f,0xc29262),(.99f,0xc29262),(1,0x805552)));
         var water=new GameObject("Water").transform;
         water.position=lake;
         Model(water,"Water "+radius,m=>m.TerrainDisc(Vector3.up*.15f,radius,96,true,
-            (.23f,0x16566b),(.52f,0x187587),(.76f,0x319e9e),(.9f,0x61bfaf),(.98f,0x9acfb0),(1,0xd4deb7)),surface:2);
+            (.64f,0x5cbbe2),(.66f,0x71cde5),(.88f,0x71cde5),(.90f,0x98dfdf),(.986f,0x98dfdf),(1,0xfffbe0)),surface:2);
         for(int i=0;i<7;i++)
         {
             float angle=i*2*Mathf.PI/7+.09f*Mathf.Sin(i*4.18f);
@@ -578,7 +578,7 @@ public partial class WorldGame : MonoBehaviour
             DrawNotifications();
             DrawCombatHUD();
         }
-        GUI.Box(HudRect,"");
+        Frame(HudRect,PanelColor,Brass);
         GUI.Label(new Rect(36,44,450,42),"生命 "+Mathf.CeilToInt(health)+"/"+MaxHealth()+"   等级 "+CharacterLevel());
         if(data.weapon>=0) DrawItemIcon(new Rect(36,84,36,36),(ItemId)((int)ItemId.Sword+data.weapon));
         GUI.Label(new Rect(data.weapon>=0?76:36,89,410,34),EquippedWeaponName()+"  |  "+(underground?DungeonNames[dungeon]:RegionNames[Mathf.Max(0,CurrentRegion(player.position))]));

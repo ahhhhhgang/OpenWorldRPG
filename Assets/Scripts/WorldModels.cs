@@ -51,6 +51,8 @@ public partial class WorldGame
             var center=new Vector3(x,y,z);
             var rotation=Quaternion.Euler(pitch,0,tilt);
             bool small=Mathf.Max(width,height,depth)<.24f;
+            // The outline pass reads alpha as ink coverage on articulated models.
+            if(small && weights!=null)color.a=0;
             bool spike=crown==0;
             sides=small?Mathf.Max(6,sides):Mathf.Max(12,sides*2);
             int previous=-1;
@@ -226,6 +228,27 @@ public partial class WorldGame
             Side(-front,up,right);
         }
 
+        public void Paver(Vector3 center,Vector3 side,Vector3 along,int color,float seed)
+        {
+            // A hand-cut stone with a narrow brown border and a sunlit bevel.
+            int start=vertices.Count;
+            vertices.Add(center);
+            colors.Add(Tint(color));
+            for(int ring=0;ring<3;ring++){
+                float scale=ring==0?.77f:ring==1?.865f:1;
+                for(int i=0;i<12;i++){
+                    float a=i*Mathf.PI/6+.26f;
+                    float x=Mathf.Cos(a),z=Mathf.Sin(a);
+                    float w=scale*(1+.05f*Mathf.Sin(i*17+seed))/Mathf.Sqrt(Mathf.Sqrt(x*x*x*x+z*z*z*z));
+                    vertices.Add(center+(x*side+z*along)*w);
+                    colors.Add(Tint(ring==0?color:ring==1?0xd5bc92:0x886647));
+                    int k=start+1+ring*12+i,b=start+1+ring*12+(i+1)%12;
+                    if(ring==0)Triangle(start,b,k);
+                    else {Triangle(k-12,b,k);Triangle(k-12,b-12,b);}
+                }
+            }
+        }
+
         public void RoadBand(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int rgb)
         {
             Face(a,b,c,Tint(rgb));
@@ -263,7 +286,7 @@ public partial class WorldGame
         }
         root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         var renderer=root.gameObject.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial=mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)?actorMaterial:surface>0?groundMaterial:visuals.material;
+        renderer.sharedMaterial=(surface==4 || mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0))?actorMaterial:surface>0?groundMaterial:visuals.material;
         colorBlock.Clear();
         colorBlock.SetColor("_Color",Color.white);
         colorBlock.SetFloat("_TintVertices",1);
@@ -286,7 +309,7 @@ public partial class WorldGame
         m.Part(0x9e4c27,.42f,.69f,.23f,.18f,.19f,.13f,-8,.92f);
         m.Part(0xcf8044,.43f,.8f,.28f,.18f,.085f,.12f);
         m.Part(0xa91535,0,1.26f,0,.62f,.23f,.5f);
-        m.Part(0xfa382c,.02f,1.31f,.1f,.61f,.17f,.49f,9,.88f);
+        m.Part(0xff5341,.02f,1.31f,.1f,.61f,.17f,.49f,9,.88f);
         m.Part(0xe62636,.82f,1.19f,-.48f,.18f,.78f,.08f,-74,.62f,6,-15);
         m.Part(0xff5837,1.34f,1.39f,-.57f,.17f,.48f,.075f,-49,0);
         m.Part(0xbc1633,.92f,1.09f,-.46f,.14f,.61f,.08f,-95,0);
@@ -295,21 +318,20 @@ public partial class WorldGame
         void Head(int color,float x,float y,float z,float w,float h,float d,float angle=0,float taper=.8f)
         {
             var p=Quaternion.Euler(-29,0,0)*new Vector3(x,y,z)+Vector3.up*1.96f;
-            m.Part(color,p.x*1.115f,p.y+.035f,p.z*1.065f,w*1.115f,h*1.04f,d*1.065f,angle,taper,9,-29);
+            m.Part(color,p.x*1.205f,p.y+.075f,p.z*1.065f,w*1.205f,h*1.10f,d*1.065f,angle,taper,9,-29);
         }
-        Head(0x095568,0,.04f,-.17f,.767f,.78f,.74f);
-        Head(0x148a87,-.16f,.34f,-.36f,.65f,.68f,.55f,22,.46f);
+        Head(0x17627a,0,.04f,-.17f,.767f,.78f,.74f);
+        Head(0x25afa0,-.16f,.34f,-.36f,.65f,.68f,.55f,22,.46f);
         Head(0x075468,-.43f,.57f,-.58f,.32f,.66f,.31f,54,0);
         Head(0xfdbb49,0,.10f,.29f,.72f,.685f,.38f);
         Head(0x332039,0,.04f,.36f,.68f,.675f,.403f);
         Head(0xffb784,0,-.07f,.54f,.55f,.49f,.341f);
-        Head(0xffdaaa,0,-.08f,.59f,.52f,.44f,.312f);
-        Head(0x8b3841,0,-.269f,.879f,face==2?.115f:.072f,face==4?.115f:.054f,.026f);
-        Head(0xff8c8d,0,-.293f,.9f,.046f,.025f,.01f);
+        Head(0xffdeb9,0,-.08f,.59f,.52f,.44f,.312f);
+        if(face==2||face==4)Head(0x86344a,0,-.269f,.879f,.102f,.068f,.026f);
         Head(0x34202c,-.32f,.31f,.69f,.168f,.39f,.172f,-34);
         Head(0x512733,.06f,.39f,.73f,.153f,.346f,.144f,-35);
         Head(0x382032,.34f,.34f,.69f,.142f,.33f,.15f,36);
-        Head(0x147777,0,.63f,.35f,.62f,.21f,.27f,0,.52f);
+        Head(0x30afa1,0,.63f,.35f,.62f,.21f,.27f,0,.52f);
         Head(Gold,.49f,.56f,.53f,.13f,.15f,.09f);
         Head(0xf04a2a,.69f,.8f,.32f,.15f,.5f,.10f,-34,0);
         Head(0xffb63c,.835f,.68f,.33f,.115f,.34f,.085f,-56,0);
@@ -318,12 +340,9 @@ public partial class WorldGame
             if(face==1||face==2||face==3)
                 Head(Ink,side*.214f,-.072f,.885f,.128f,.028f,.05f,side*(face==2?15:face==3?-18:0));
             else{
-            Head(Ink,side*.214f,-.072f,.862f,.108f,.159f,.058f);
-            Head(0x1b9189,side*.214f,-.117f,.911f,.076f,.087f,.023f);
-            Head(Ivory,side*.214f-.022f,-.022f,.923f,.038f,.044f,.022f);
+                Head(0x392636,side*.211f,-.068f,.868f,.066f,.14f,.051f);
             }
-            Head(0x402030,side*.235f,.097f,.852f,.143f,.041f,.044f,side*6);
-            Head(0xff8284,side*.358f,-.19f,.791f,.092f,.052f,.044f);
+            Head(0xff9684,side*.349f,-.18f,.813f,.081f,.037f,.025f);
             Head(0x34202c,side*.51f,.04f,.544f,.101f,.35f,.132f,side*12);
             m.Part(Ink,side*.22f,.421f,.03f,.18f,.37f,.18f,joint:Joint.Leg);
             m.Part(0x60322b,side*.239f,.206f,.114f,.209f,.22f,.292f,joint:Joint.Leg);

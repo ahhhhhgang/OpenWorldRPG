@@ -40,25 +40,19 @@ public partial class WorldGame
                     if((x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<3.3f) roadCells[x+Extent,z+Extent]=true;
             }
             Model(new GameObject(key).transform,key,m=>{
-                Vector3[] last=new Vector3[4],next=new Vector3[4];
-                for(int i=0;i<=steps;i++)
+                for(int i=1;i<steps;i++)
                 {
-                    Vector3 p=points[i];
-                    float width=1.04f+.21f*Mathf.Sin(i*1.26f)+.18f*Mathf.Cos(i*2.47f);
-                    next[0]=p-side*width;
-                    next[1]=p-side*(width-.08f);
-                    next[2]=p+side*(width-.08f);
-                    next[3]=p+side*width;
-                    if(i>0)
-                        for(int j=0;j<3;j++)
-                            m.RoadBand(last[j],next[j],last[j+1],next[j+1],j==1?0xedca8e:0xd1af78);
-                    if(i%2==1)
-                    {
-                        Vector3 stone=p+side*(.85f*Mathf.Cos(i*2.4f))+Vector3.up*.008f;
-                        m.Disc(stone,new Vector2(.17f,.105f),7,(1,0xf7b967));
-                        m.Disc(stone+side*.26f+Vector3.forward*.18f,new Vector2(.09f,.07f),6,(1,0xffe197));
+                    Vector3 along=(points[i+1]-points[i-1]).normalized;
+                    Vector3 across=Vector3.Cross(Vector3.up,along);
+                    float shift=.13f*Mathf.Sin(i*2.39f);
+                    for(int j=-1;j<=1;j+=2){
+                        float seed=i*7.4f+j*3.73f;
+                        var p=points[i]+across*(j*.48f+shift)+along*(j*.14f);
+                        var axis=Quaternion.Euler(0,7*Mathf.Sin(seed),0)*across;
+                        m.Paver(p,axis*(.403f+.046f*Mathf.Sin(seed)),along*(.36f+.08f*Mathf.Cos(seed)),
+                            i%3==0?0xf6e3b9:0xf1dab0,seed);
+                        if(i%4==1&&i>2&&i<steps-2)m.Paver(p+across*j*.68f,across*.125f,along*.16f,0xf5d8a7,seed);
                     }
-                    var swap=last;last=next;next=swap;
                 }
             },surface:1);
         }

@@ -18,6 +18,16 @@ half _TintVertices;
 half _Surface;
 float4 _BodyPose; // lift, stretch, forward lean, lunge
 float4 _LimbPose; // wing, stride, tail, hit flash
+float3 _RangerFocus;
+// The ink and fill must open the same window when a canopy covers the hero.
+void revealHero(v2f i)
+{
+    float2 delta=i.world-_RangerFocus.xz;
+    float front=-dot(delta,float2(.707,.707));
+    if(front>.18 && front<3.8 && abs(delta.x-delta.y)<1.48 && abs(i.altitude-front-1.05)<1.44)
+        clip(frac(dot(floor(i.pos.xy),float2(.5,.25)))-.42);
+}
+
 v2f vert(appdata v)
 {
     v2f o;

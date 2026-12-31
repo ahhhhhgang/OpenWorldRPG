@@ -169,39 +169,36 @@ public partial class WorldGame
     static void Woodland(Sculpture m,int tree,int seed)
     {
         float a=seed*.89f;
-        int bark=tree==1?0xae7850:0x755039;
+        int bark=tree==1?0xc48963:0xb8734e;
         m.Part(bark,0,1.08f,0,.31f,1.35f,.31f,5*Mathf.Sin(a),.48f,6);
         for(int i=0;i<5;i++){
             float t=a+1.257f*i,x=Mathf.Cos(t),z=Mathf.Sin(t);
-            m.Crag(0x654631,new Vector3(x*.28f,.12f,z*.28f),new Vector3(.32f,.31f,.32f),t);
+            m.Crag(0x975939,new Vector3(x*.28f,.12f,z*.28f),new Vector3(.32f,.31f,.32f),t);
             m.Part(bark,x*.42f,1.92f,z*.42f,.145f,.86f,.145f,-x*42,.5f,6,z*42);
         }
         bool pine=tree==2||tree==3;
-        int dark=tree==1?0x77863c:tree==4?0x247565:pine?0x245e50:0x2c6639;
-        int leaf=tree==1?0xb9bc56:tree==4?0x4fa76b:pine?0x408553:0x61963b;
-        int light=tree==1?0xe7ce64:tree==3?0xd4e9ef:pine?0x73a856:0x95b84a;
+        bool autumn=tree==1||tree==0&&seed%2==0;
+        int dark=autumn?0xcd6d42:pine?0x356e5b:0x589548;
+        int leaf=autumn?0xf59843:pine?0x46976b:0x85c650;
+        int light=autumn?0xffbe55:tree==3?0xe1f4ff:pine?0x65b674:0xb3dc5b;
         if(pine){
             for(int i=0;i<4;i++){
                 float r=1.43f-i*.24f;
                 var pos=new Vector3(0,1.99f+i*.75f,0);
                 m.Crag(i<2?dark:leaf,pos,new Vector3(r,1.02f,r),a+i,.28f);
-                if(tree==3||i==3)m.Crag(light,pos+Vector3.up*.32f,new Vector3(r*.85f,.86f,r*.85f),a+i,.25f);
+                if(tree==3||i==3)m.Crag(light,pos+Vector3.up*.38f,new Vector3(r*.9f,.86f,r*.9f),a+i,.25f);
             }
             return;
         }
-        m.Crag(dark,new Vector3(0,2.58f,0),new Vector3(1.52f,1.28f,1.45f),a);
-        for(int i=0;i<10;i++){
-            float t=a+i*2.4f,r=i<6?1.06f:.65f;
-            var p=new Vector3(r*Mathf.Cos(t),2.47f+i*.135f+.21f*Mathf.Sin(5*t),r*Mathf.Sin(t));
-            float w=.76f+.16f*Mathf.Cos(3*t);
-            m.Crag(i<3?dark:i<8?leaf:light,p,new Vector3(w,w*.95f,w),t,.68f);
-            for(int j=0;j<5;j++){
-                float angle=t+j*1.257f;
-                Vector3 bud=p+new Vector3(.53f*Mathf.Cos(angle),.24f+.23f*Mathf.Sin(angle*3),.53f*Mathf.Sin(angle));
-                m.Crag(i<3?dark:i<8?leaf:light,bud,Vector3.one*(.34f+.105f*Mathf.Sin(angle*4)),angle);
-            }
+        m.Part(dark,0,2.76f,0,1.47f,1.12f,1.41f,0,.9f,8);
+        for(int i=0;i<9;i++){
+            float t=a+i*2.4f,r=i<5?1.04f:.73f;
+            float w=.79f+.08f*Mathf.Cos(3*t);
+            float h=i<5?2.59f:3.32f;
+            m.Part(i<5?leaf:light,r*Mathf.Cos(t),h+.13f*Mathf.Sin(5*t),r*Mathf.Sin(t),
+                w,w*.94f,w,0,.94f,6);
         }
-        m.Crag(light,new Vector3(.04f,3.85f,0),new Vector3(.91f,.69f,.88f),a);
+        m.Part(light,.03f,3.74f,0,.92f,.71f,.88f,0,.88f,7);
     }
 
     static void Boulder(Sculpture m,int mineral,float seed)

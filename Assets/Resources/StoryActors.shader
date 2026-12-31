@@ -17,14 +17,20 @@ Shader "OpenWorld/StoryActors"
             #pragma fragment ink
             #include "UnityCG.cginc"
             #include "../Shaders/WorldPose.cginc"
-            float4 outline(appdata v):SV_POSITION
+            v2f outline(appdata v)
             {
                 v2f p=vert(v);
                 float3 n=mul((float3x3)UNITY_MATRIX_V,p.normal);
-                p.pos.xy+=n.xy*float2(UNITY_MATRIX_P._m00,UNITY_MATRIX_P._m11)*.014*v.joints.x;
-                return p.pos;
+                // Keep the ink readable in portrait view without filling in small faces.
+                float width=_Surface>3.5?.027:.035*v.joints.x*v.color.a;
+                p.pos.xy+=n.xy*float2(UNITY_MATRIX_P._m00,UNITY_MATRIX_P._m11)*width;
+                return p;
             }
-            fixed4 ink():SV_Target { return fixed4(.135,.113,.215,1); }
+            fixed4 ink(v2f i):SV_Target
+            {
+                if(_Surface>3.5)revealHero(i);
+                return fixed4(.226,.154,.195,1);
+            }
             ENDCG
         }
         UsePass "OpenWorld/WorldColor/BASE"

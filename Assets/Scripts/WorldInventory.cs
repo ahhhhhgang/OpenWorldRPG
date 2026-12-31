@@ -83,12 +83,12 @@ public partial class WorldGame
     const int InventoryPageSize=12;
     ItemId? selectedItem;
     GUIStyle inventoryTitle, inventoryText, inventorySmall, inventoryCenter;
-    static readonly Color PanelColor = new Color(.075f,.12f,.13f,.98f);
-    static readonly Color CardColor = new Color(.14f,.22f,.23f,1);
-    static readonly Color SelectedColor = new Color(.24f,.36f,.28f,1);
-    static readonly Color AccentColor = new Color(.78f,.88f,.48f,1);
-    static readonly Color TextColor = new Color(.94f,.95f,.89f,1);
-    static readonly Color MutedColor = new Color(.65f,.73f,.70f,1);
+    static readonly Color PanelColor = new Color(.182f,.125f,.19f,.97f);
+    static readonly Color CardColor = new Color(.35f,.245f,.265f,1);
+    static readonly Color SelectedColor = new Color(.47f,.325f,.25f,1);
+    static readonly Color AccentColor = new Color(.995f,.798f,.345f,1);
+    static readonly Color TextColor = new Color(1,.961f,.845f,1);
+    static readonly Color MutedColor = new Color(.87f,.75f,.66f,1);
 
     void OpenInventory()
     {
@@ -228,7 +228,7 @@ public partial class WorldGame
     }
 
     static readonly Color Brass=new Color(.97f,.77f,.39f);
-    static readonly Color Trim=new Color(.28f,.43f,.43f);
+    static readonly Color Trim=new Color(.65f,.445f,.31f);
     static void Rounded(Rect rect,Color color,float radius)
     {
         if(Event.current.type==EventType.Repaint)
@@ -257,7 +257,9 @@ public partial class WorldGame
     readonly List<ItemDefinition> visibleItems=new List<ItemDefinition>();
     bool InventoryButton(Rect rect,string label,bool active)
     {
-        Rounded(rect,active?AccentColor:CardColor,12);
+        Rounded(rect,PanelColor,12);
+        Rounded(new Rect(rect.x+2,rect.y+2,rect.width-4,rect.height-4),active?new Color(.83f,.45f,.16f):Trim,10);
+        Rounded(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-9),active?AccentColor:CardColor,9);
         var previous=inventoryCenter.normal.textColor;
         inventoryCenter.normal.textColor=active?PanelColor:TextColor;
         GUI.Label(rect,label,inventoryCenter);

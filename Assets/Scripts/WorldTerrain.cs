@@ -72,7 +72,7 @@ public partial class WorldGame
             tint/=weight;
             sea/=weight;
             float grain=Mathf.PerlinNoise((x+300)*.089f,(z+300)*.089f);
-            tint*=.88f+.21f*grain;
+            tint*=.975f+.045f*grain;
             tint=Color.Lerp(tint,sand,Mathf.Clamp01(1-shore/7)* (1-sea));
             tint=Color.Lerp(tint,sand,Mathf.Clamp01(1-Mathf.Abs(sea-.29f)*4));
             float water=Mathf.Max(Mathf.SmoothStep(0,1,(sea-.32f)*2.5f),Mathf.Clamp01((1-shore)/3));

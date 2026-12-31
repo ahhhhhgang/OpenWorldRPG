@@ -11,8 +11,8 @@ public partial class WorldGame
     };
     static readonly string[] RegionNames={"草原","森林","海岸","矿洞","平原","雪地","沙漠","海洋"};
     static readonly Color[] RegionColors={
-        new Color(.58f,.815f,.255f),new Color(.24f,.604f,.32f),new Color(.69f,.66f,.43f),Color.gray,
-        new Color(.69f,.84f,.28f),new Color(.87f,.94f,.98f),new Color(.84f,.66f,.36f),new Color(.12f,.48f,.72f)
+        new Color(.718f,.818f,.415f),new Color(.413f,.71f,.426f),new Color(.69f,.66f,.43f),Color.gray,
+        new Color(.81f,.845f,.455f),new Color(.87f,.94f,.98f),new Color(.84f,.66f,.36f),new Color(.12f,.48f,.72f)
     };
     readonly List<RegionGate> regionGates=new List<RegionGate>();
     GameObject boat;

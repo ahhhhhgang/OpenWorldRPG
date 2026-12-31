@@ -63,9 +63,9 @@ public partial class WorldGame
                 var left=mid-Vector3.right*w;
                 var right=mid+Vector3.right*w;
                 if(i>0){
-                    m.RoadBand(lastLeft,left,lastRight,right,0x2c9695);
-                    m.RoadBand(lastLeft-Vector3.right*.21f,left-Vector3.right*.21f,lastLeft,left,0xa6cba5);
-                    m.RoadBand(lastRight,right,lastRight+Vector3.right*.21f,right+Vector3.right*.21f,0xa6cba5);
+                    m.RoadBand(lastLeft,left,lastRight,right,0x68c5df);
+                    m.RoadBand(lastLeft-Vector3.right*.21f,left-Vector3.right*.21f,lastLeft,left,0xb6ede6);
+                    m.RoadBand(lastRight,right,lastRight+Vector3.right*.21f,right+Vector3.right*.21f,0xb6ede6);
                 }
                 lastLeft=left;lastRight=right;
             }
