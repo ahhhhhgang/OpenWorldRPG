@@ -9,7 +9,7 @@ public partial class WorldGame
     bool spinning;
     void BeginStrike(Vector3 target,bool area)
     {
-        if(gathering)CancelMovement();
+        FocusCombat();
         Vector3 direction=target-player.position;
         direction.y=0;
         if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.LookRotation(direction);

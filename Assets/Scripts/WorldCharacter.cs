@@ -105,6 +105,7 @@ public partial class WorldGame
         if(portrait==null)portrait=new RenderTexture(384,432,16,RenderTextureFormat.ARGB32);
         Vector3 stage=new Vector3(0,1200,0);
         var copy=Instantiate(ranger,stage,Quaternion.Euler(0,215,0));
+        copy.localScale=Vector3.one*.8f;
         var sky=Shader.GetGlobalVector("_JourneySky");
         var cam=new GameObject("Portrait").AddComponent<Camera>();
         cam.enabled=false;

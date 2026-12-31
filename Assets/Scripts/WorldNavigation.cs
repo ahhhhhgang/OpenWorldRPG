@@ -285,6 +285,7 @@ public partial class WorldGame
 
     void BeginGather(Node node)
     {
+        if(InCombat){Tell("战斗中，脱战后可采集");return;}
         if(node==null||!node.obj.activeSelf || !Allowed(node.position))return;
         if(gatherTarget==node&&(gathering||movingToTarget))return;
         var activeTool=ToolForResource(node.type);

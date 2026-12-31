@@ -59,16 +59,17 @@ public partial class WorldGame
 
     void DrawSkillBar()
     {
-        for(int i=0;i<SkillNames.Length;i++)
+        for(int i=0;i<SkillCenters.Length;i++)
         {
-            Rect button=SkillSlot(i);
-            float remaining=Mathf.Max(0,skillReadyAt[i]-Time.time);
-            Rounded(button,CardColor,12);
-            SkillDisc(new Rect(button.x+5,button.y+3,80,80),remaining/SkillCooldowns[i],SkillColors[i],i);
-            string label=SkillNames[i];
-            if(remaining>0) label=Mathf.CeilToInt(remaining)+"秒";
-            GUI.Label(new Rect(button.x+86,button.y,76,86),label,inventoryCenter);
-            if(GUI.Button(button,GUIContent.none,GUIStyle.none)) CastSkill(i);
+            bool dodge=i==3;
+            float remaining=dodge?rollReady:skillReadyAt[i]-Time.time;
+            var c=SkillCenters[i];
+            SkillDisc(c,remaining/(dodge?1.8f:SkillCooldowns[i]),dodge?AccentColor:SkillColors[i],i);
+            string label=dodge?"翻滚":SkillNames[i];
+            IconCaption(c,remaining>0?(dodge?remaining.ToString("0.0"):Mathf.CeilToInt(remaining)+"秒"):label);
+            if(GUI.Button(SkillSlot(i),GUIContent.none,GUIStyle.none)){
+                if(dodge)Dodge();else CastSkill(i);
+            }
         }
     }
 
@@ -102,6 +103,7 @@ public partial class WorldGame
         cameraInitialized=false;
         health=MaxHealth();
         defeated=false;
+        combatUntil=0;
         UpdateRegionTravel();
         UpdateSeason();
         UpdateCamera();
@@ -122,7 +124,7 @@ public partial class WorldGame
     void DrawHeroHealth()
     {
         if(Event.current.type!=EventType.Repaint)return;
-        var p=worldCamera.WorldToScreenPoint(ranger.position+Vector3.up*3.15f);
+        var p=worldCamera.WorldToScreenPoint(ranger.position+Vector3.up*(ModelScale*3.94f));
         var at=ToUI(new Vector2(p.x,p.y));
         float x=at.x-63,y=at.y-16;
         Pill(new Rect(x-2,y-2,130,19),new Color(.09f,.09f,.18f));

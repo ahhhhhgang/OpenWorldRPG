@@ -141,7 +141,7 @@ public partial class WorldGame
         CancelMovement();
         roll=.27f;rollReady=1.8f;rollDir=player.forward;
     }
-    static readonly Rect InteractionRect=new Rect(20,926,204,90);
+    static readonly Rect InteractionRect=new Rect(152,938,198,84);
     string NearbyAction()
     {
         if(trial.Count>0)return null;
@@ -150,7 +150,7 @@ public partial class WorldGame
         if(!J.puzzle&&PlanarDistance(player.position,new Vector3(-15,0,3.6f))<3)return "触碰符文";
         return null;
     }
-    bool AdventureInput(Vector2 p)=>(InteractionRect.Contains(p)&&NearbyAction()!=null)||p.x>=552&&p.y>=254&&p.y<336;
+    bool AdventureInput(Vector2 p)=>InteractionRect.Contains(p)&&NearbyAction()!=null;
     void JourneyHud()
     {
         Pill(new Rect(36,80,418,6),PanelColor);
@@ -160,12 +160,6 @@ public partial class WorldGame
             CancelMovement();
             if(underground || !RunePuzzle())ToggleCave();
         }
-        if(InventoryButton(new Rect(556,258,144,72),"冒险",false)){CancelMovement();panel="冒险";Calendar();}
-        var dodge=SkillSlot(3);
-        Rounded(dodge,CardColor,12);
-        SkillDisc(new Rect(dodge.x+5,dodge.y+3,80,80),rollReady/1.8f,AccentColor,3);
-        GUI.Label(new Rect(dodge.x+86,dodge.y,76,86),rollReady>0?rollReady.ToString("0.0"):"翻滚",inventoryCenter);
-        if(GUI.Button(dodge,GUIContent.none,GUIStyle.none))Dodge();
         if(weatherEnabled)GUI.Label(new Rect(548,333,164,46),(night?"夜 · ":"昼 · ")+Weather[weather],inventoryCenter);
         BattleHud();
     }
@@ -235,7 +229,7 @@ public partial class WorldGame
     {
         if(trial.Count>0){Tell("挑战中无法传送");return;}
         if(underground)ToggleCave();
-        CancelMovement();ClearCombatEffects();
+        CancelMovement();ClearCombatEffects();combatUntil=0;
         player.position=destinationPoint;EnsureWalkablePosition();cameraInitialized=false;panel="";
         Save();
     }

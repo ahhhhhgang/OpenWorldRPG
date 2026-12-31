@@ -67,6 +67,12 @@ public static class WorldNavigationCheck
         player.position=new Vector3(0,1,0);
         Call(game,"BeginGather",tree);
         Require((bool)Get(game,"movingToTarget"),"Resource tap should start navigation.");
+        Call(game,"Attack",true);
+        Require(Get(game,"gatherTarget")==null&&!(bool)Get(game,"movingToTarget"),"Attack retained resource route.");
+        Call(game,"BeginGather",tree);
+        Require(Get(game,"gatherTarget")==null,"Resource accepted during combat.");
+        typeof(WorldGame).GetField("combatUntil",Flags).SetValue(game,Time.time-1);
+        Call(game,"BeginGather",tree);
         var gatherPath=(List<Vector3>)Get(game,"waypoints");
         Require(gatherPath.Count>0,"Gather path missing.");
         previous=player.position;
@@ -74,6 +80,10 @@ public static class WorldNavigationCheck
         player.position=previous;
         Call(game,"FinishPath");
         Require((bool)Get(game,"gathering"),"Arrival did not start gathering.");
+        Call(game,"FocusCombat");
+        Require(!(bool)Get(game,"gathering")&&Get(game,"gatherTarget")==null,"Combat failed to interrupt active gathering.");
+        typeof(WorldGame).GetField("combatUntil",Flags).SetValue(game,Time.time-1);
+        Call(game,"BeginGather",tree);
         float duration=(float)Get(game,"gatherDuration");
         Call(game,"TickGather",duration+.1f);
         Require(save.wood==2,"Gathering did not award expected wood.");
@@ -84,6 +94,18 @@ public static class WorldNavigationCheck
         player.position=Vector3.up;
         Call(game,"RespawnResources");
         Require(((GameObject)tree.GetType().GetField("obj").GetValue(tree)).activeSelf,"Depleted resource failed to respawn.");
+        const BindingFlags ui=BindingFlags.Static|BindingFlags.NonPublic;
+        var buttons=new List<Rect>();
+        foreach(string name in new[]{"MenuCenters","SkillCenters"})
+            foreach(var c in (Vector2[])typeof(WorldGame).GetField(name,ui).GetValue(null))
+                buttons.Add((Rect)typeof(WorldGame).GetMethod("IconRect",ui).Invoke(null,new object[]{c}));
+        buttons.Add((Rect)typeof(WorldGame).GetField("AttackButton",ui).GetValue(null));
+        buttons.Add((Rect)typeof(WorldGame).GetField("InteractionRect",ui).GetValue(null));
+        for(int i=0;i<buttons.Count;i++){
+            Require(buttons[i].xMin>=0&&buttons[i].xMax<=720&&buttons[i].yMax<=1280,"Icon clipped");
+            for(int j=0;j<i;j++)Require(!buttons[i].Overlaps(buttons[j]),"Overlapping icon hit areas "+i+" and "+j);
+        }
+        Debug.Log("FOCUS CHECK PASSED: interrupt gathering, prevent restart, resume and validate icon layout.");
         Debug.Log("NAVIGATION CHECK PASSED: lake route, blocked gate, expanded map, gather route and wood reward.");
     }
 

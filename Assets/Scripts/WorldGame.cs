@@ -54,7 +54,7 @@ public partial class WorldGame : MonoBehaviour
     readonly List<Enemy> enemies = new List<Enemy>();
     readonly List<GameObject> cave = new List<GameObject>();
     SaveData data = new SaveData();
-    const float ModelScale=.8f;
+    const float ModelScale=.68f;
     const float BaseViewSize=10.5f;
     Transform player, ranger, cameraRig;
     Vector3 cameraFocus;
@@ -158,15 +158,31 @@ public partial class WorldGame : MonoBehaviour
     }
     static Rect HudRect => new Rect(20,32,680,148);
     const float ControlsTop=1040;
-    static Rect SkillSlot(int index) => new Rect(20+index*172,ControlsTop,164,86);
+    // Centres follow the two thumb arcs. The very same hit boxes shield the world.
+    static readonly Vector2[] MenuCenters={
+        new Vector2(72,1040),new Vector2(132,1152),new Vector2(252,1182),new Vector2(68,914)
+    };
+    static readonly Vector2[] SkillCenters={
+        new Vector2(550,984),new Vector2(650,942),new Vector2(416,1190),new Vector2(447,1078)
+    };
+    static Rect IconRect(Vector2 c)=>new Rect(c.x-48,c.y-44,96,106);
+    static Rect SkillSlot(int index)=>IconRect(SkillCenters[index]);
+    static readonly Rect AttackButton=new Rect(546,1074,150,158);
+    static bool OverControls(Vector2 p)
+    {
+        if(AttackButton.Contains(p))return true;
+        foreach(var c in MenuCenters)if(IconRect(c).Contains(p))return true;
+        foreach(var c in SkillCenters)if(IconRect(c).Contains(p))return true;
+        return false;
+    }
 
     void DrawControls()
     {
         DrawSkillBar();
-        int points=AvailableAttributePoints();
-        if(InventoryButton(new Rect(20,1136,148,94),"背包",false)) OpenInventory();
-        if(InventoryButton(new Rect(178,1136,176,94),points>0?"角色 +"+points:"角色",false)) OpenCharacter();
-        if(InventoryButton(new Rect(364,1136,148,94),"制作",false)) OpenCrafting();
+        if(MenuIcon(0,"背包",Brass))OpenInventory();
+        if(MenuIcon(1,"角色",new Color(.52f,.91f,.82f)))OpenCharacter();
+        if(MenuIcon(2,"制作",new Color(.96f,.63f,.37f)))OpenCrafting();
+        if(MenuIcon(3,"冒险",new Color(.57f,.83f,1))){CancelMovement();panel="冒险";Calendar();}
         DrawCombatControls();
     }
 
@@ -177,7 +193,7 @@ public partial class WorldGame : MonoBehaviour
     bool OverWorld(Vector2 screen)
     {
         Vector2 ui=ToUI(screen);
-        return !AdventureInput(ui) && !MapRect.Contains(ui) && ui.y>=248 && ui.y<ControlsTop;
+        return ui.y>=248 && !MapRect.Contains(ui) && !OverControls(ui) && !AdventureInput(ui);
     }
 
     void ZoomBy(float ratio)
@@ -239,7 +255,8 @@ public partial class WorldGame : MonoBehaviour
         if(!underground&&workbenchBounds.IntersectRay(ray)){ApproachWorkbench();return;}
         if(TrySelectChest(ray,point) || TrySelectLoot(ray,point))return;
         Node resource=PickResource(ray,point);
-        if(resource!=null){BeginGather(resource);return;}
+        if(resource!=null){if(!InCombat)BeginGather(resource);return;}
+        if(InCombat && !CanWalk(point))return;
         if(!Allowed(point)){CancelMovement();Tell("该区域暂时无法进入");return;}
         StartGroundMovement(point);
     }
@@ -457,7 +474,12 @@ public partial class WorldGame : MonoBehaviour
             if(Input.GetKeyDown(KeyCode.I)) OpenInventory();
         }
         RespawnResources();
-        if(panel==""&&dt>0)TickCombat(dt);
+        if(panel==""&&dt>0)
+        {
+            float before=health;
+            TickCombat(dt);
+            if(health<before)FocusCombat();
+        }
         if(health<=0){DefeatHero();return;}
         PoseRanger(dt);
         UpdateCombatEffects(dt);
@@ -501,6 +523,7 @@ public partial class WorldGame : MonoBehaviour
     void ToggleCave()
     {
         cameraInitialized=false;
+        combatUntil=0;
         ClearCombatEffects();
         CancelMovement();
         if(underground)

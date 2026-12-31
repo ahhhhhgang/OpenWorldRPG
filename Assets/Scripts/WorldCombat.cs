@@ -219,6 +219,14 @@ public partial class WorldGame
         enemy.obj.SetActive(true);
     }
 
+    float combatUntil;
+    bool InCombat=>Time.time<combatUntil;
+    void FocusCombat()
+    {
+        combatUntil=Time.time+2.2f;
+        if(gatherTarget!=null)CancelMovement();
+    }
+
     void TickCombat(float dt)
     {
         TickShots(dt);
@@ -254,6 +262,7 @@ public partial class WorldGame
             bool chasing=distance<=PackRange(e,stats.aggro)&&PlanarDistance(player.position,e.home)<stats.aggro+9;
             if(chasing)
             {
+                if(InCombat)combatUntil=Mathf.Max(combatUntil,Time.time+.5f);
                 e.motion.patrolling=false;
                 if(distance<=stats.reach || (e.special!=null && e.special.remaining>0))
                     FaceEnemyTarget(e,player.position-pos,dt);
@@ -267,6 +276,7 @@ public partial class WorldGame
             Vector3 target=chasing?player.position:e.home;
             if(chasing&&distance<=stats.reach&&CanStrike(pos,player.position))
             {
+                FocusCombat();
                 e.motion.aiming=true;
                 if(e.cooldown<=0)
                 {
@@ -291,7 +301,7 @@ public partial class WorldGame
             if(PlanarDistance(pos,target)>.3f&&PlanarDistance(player.position,pos)<25)
                 MoveEnemy(e,target,stats.speed*(e.furious?1.45f:1),dt);
         }
-        if(data.autoAttack&&roll<=0&&!gathering&&rangerSwing<=0)Attack(false);
+        if(data.autoAttack&&roll<=0&&rangerSwing<=0)Attack(false);
         foreach(var enemy in enemies)
             if(EnemyAvailable(enemy) && PlanarDistance(enemy.obj.transform.position,player.position)<24)
                 PoseMonster(enemy,dt);
@@ -560,10 +570,14 @@ public partial class WorldGame
 
     void DrawCombatControls()
     {
-        var attack=new Rect(522,1136,178,94);
-        Frame(attack,new Color(.67f,.24f,.12f),Brass);
-        DrawItemIcon(new Rect(532,1154,58,58),ItemId.Sword);
-        GUI.Label(new Rect(588,1136,98,94),"攻击",inventoryCenter);
+        var attack=AttackButton;
+        var c=attack.center;
+        Pill(new Rect(c.x-72,c.y-72,144,144),PanelColor);
+        Pill(new Rect(c.x-67,c.y-68,134,134),Brass);
+        Pill(new Rect(c.x-62,c.y-63,124,124),new Color(.79f,.27f,.18f));
+        Pill(new Rect(c.x-56,c.y-59,112,108),new Color(.98f,.49f,.24f));
+        DrawItemIcon(new Rect(c.x-48,c.y-55,96,96),ItemId.Sword);
+        IconCaption(c+Vector2.up*12,"攻击");
         if(GUI.RepeatButton(attack,GUIContent.none,GUIStyle.none))Attack();
     }
 }

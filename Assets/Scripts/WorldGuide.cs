@@ -6,12 +6,68 @@ public partial class WorldGame
     ItemId pickup;
     float pickupAt=-10;
     Texture2D dial;
-    void SkillDisc(Rect button,float remaining,Color tint,int index)
+    GUIStyle iconText;
+    void IconCaption(Vector2 c,string title)
     {
         if(Event.current.type!=EventType.Repaint)return;
-        var c=button.center;
-        Pill(new Rect(c.x-38,c.y-38,76,76),tint);
-        Pill(new Rect(c.x-35,c.y-35,70,70),PanelColor);
+        if(iconText==null)iconText=new GUIStyle(inventoryCenter){fontSize=20};
+        var tag=new Rect(c.x-35,c.y+29,70,31);
+        Pill(tag,PanelColor);
+        GUI.Label(tag,title,iconText);
+    }
+    void IconBase(Vector2 c,Color edge)
+    {
+        Pill(new Rect(c.x-44,c.y-42,88,88),PanelColor);
+        Pill(new Rect(c.x-41,c.y-41,82,82),edge);
+        Pill(new Rect(c.x-37,c.y-37,74,74),Color.Lerp(PanelColor,edge,.21f));
+    }
+    bool MenuIcon(int index,string title,Color tint)
+    {
+        var c=MenuCenters[index];
+        if(Event.current.type==EventType.Repaint){
+            IconBase(c,tint);
+            if(index==0 || index==1){
+                bool bag=index==0;
+                Color shell=bag?new Color(.94f,.49f,.19f):new Color(.07f,.65f,.57f);
+                if(bag){
+                    Rounded(new Rect(c.x-13,c.y-33,26,17),Brass,7);
+                    Rounded(new Rect(c.x-8,c.y-29,16,11),PanelColor,4);
+                }
+                else for(int side=-1;side<=1;side+=2)
+                    Pill(new Rect(c.x+side*20-9,c.y-31,18,21),shell);
+                Rounded(new Rect(c.x-28,c.y-25,56,50),shell,bag?13:24);
+                Rounded(new Rect(c.x-23,c.y-14,46,34),bag?Brass:new Color(1,.84f,.65f),15);
+                for(int side=-1;side<=1;side+=2){
+                    Pill(new Rect(c.x+side*10-3,c.y-5,6,10),PanelColor);
+                    Pill(new Rect(c.x+side*16-4,c.y+5,8,5),new Color(1,.46f,.38f));
+                }
+                Pill(new Rect(c.x-4,c.y+6,8,5),PanelColor);
+                if(bag)Rounded(new Rect(c.x-6,c.y-20,12,9),TextColor,3);
+            }
+            else if(index==2)DrawItemIcon(new Rect(c.x-31,c.y-33,62,62),ItemId.Hammer);
+            else {
+                Pill(new Rect(c.x-28,c.y-30,56,56),Brass);
+                Pill(new Rect(c.x-24,c.y-26,48,48),new Color(.9f,.98f,1));
+                var matrix=GUI.matrix;
+                GUIUtility.RotateAroundPivot(32,c);
+                Rounded(new Rect(c.x-6,c.y-23,12,26),new Color(.93f,.24f,.19f),6);
+                Rounded(new Rect(c.x-6,c.y,12,20),new Color(.10f,.46f,.68f),6);
+                Pill(new Rect(c.x-6,c.y-6,12,12),PanelColor);
+                GUI.matrix=matrix;
+            }
+            IconCaption(c,title);
+            if(index==1&&AvailableAttributePoints()>0){
+                Pill(new Rect(c.x+19,c.y-42,29,29),new Color(.94f,.29f,.21f));
+                GUI.Label(new Rect(c.x+19,c.y-42,29,29),"+",iconText);
+            }
+        }
+        return GUI.Button(IconRect(c),GUIContent.none,GUIStyle.none);
+    }
+
+    void SkillDisc(Vector2 c,float remaining,Color tint,int index)
+    {
+        if(Event.current.type!=EventType.Repaint)return;
+        IconBase(c,tint);
         if(index==0){
             DrawItemIcon(new Rect(c.x-29,c.y-27,54,54),ItemId.Sword);
             var uv=IconUV(ItemId.Sword);
